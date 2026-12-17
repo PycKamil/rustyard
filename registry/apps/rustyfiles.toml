@@ -1,0 +1,19 @@
+name = "rustyfiles"
+repository = "https://github.com/gelenmedya/rustyfiles"
+category = "productivity"
+alternatives_to = [
+  { name = "file-explorer", relation = "partial", notes = "Tabs, dual panes, archives as folders and previews; Windows 11 only. Not code-signed yet, and some antivirus programs, including Microsoft Defender, flag the download as a trojan. The developer says this is a false positive." },
+  { name = "finder", relation = "partial", notes = "Tabs, dual panes, archives as folders and previews; needs macOS 26. The Mac version is a beta." },
+]
+icon = "https://raw.githubusercontent.com/gelenmedya/rustyfiles/HEAD/packaging/msix/Assets/Square150x150Logo.png"
+gui = true
+
+[install.windows]
+type = "exe"
+asset_pattern = "rustyfiles-win-Setup.exe"
+arches = ["x86_64"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "rustyfiles-mac.dmg"
+arches = ["x86_64", "aarch64"]

@@ -16,3 +16,6 @@ rustyard-core.workspace = true
 clap = { version = "4", features = ["derive"] }
 iced = { version = "0.14", optional = true, default-features = false, features = ["wgpu", "tiny-skia", "image-without-codecs", "crisp", "thread-pool", "x11", "wayland", "linux-theme-detection", "canvas", "advanced"] }
 image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = { version = "0.1", default-features = false }

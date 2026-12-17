@@ -1,0 +1,8 @@
+name = "Diting"
+repository = "https://github.com/yinnho/diting"
+description = "Single-binary Rust + V8 headless web and information engine for AI agents (HTTP API, Playwright CDP, Firecrawl v1/v2, 15-tool MCP stdio, zero Chromium)."
+category = "development"
+binaries = ["diting"]
+alternatives_to = [
+  { name = "chrome", relation = "partial", notes = "Headless Rust + V8 engine for AI agents, scraping, and CDP/MCP automation without Chromium. Not a daily GUI browser — keep Chrome for interactive human browsing." },
+]

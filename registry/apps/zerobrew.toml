@@ -1,0 +1,13 @@
+name = "zerobrew"
+repository = "https://github.com/zerobrewhq/zerobrew"
+alternatives_to = [{ name = "homebrew", relation = "partial", notes = "Installs Homebrew's own packages. No casks, services, taps or search." }]
+category = "system"
+binaries = ["zb"]
+
+[install.macos]
+type = "binary"
+asset_pattern = "zb-darwin-*"
+
+[install.linux]
+type = "binary"
+asset_pattern = "zb-linux-*"

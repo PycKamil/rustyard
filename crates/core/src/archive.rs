@@ -3,8 +3,8 @@
 //! - Entry paths must be relative and may not contain `..`, a root or a
 //!   drive prefix (no path traversal).
 //! - Symbolic links are created only on Unix, only with relative targets
-//!   that stay inside the extraction directory. Hard links, devices and
-//!   FIFOs are skipped.
+//!   that stay inside the extraction directory, and nothing is written
+//!   through them. Hard links, devices and FIFOs are skipped.
 //! - Permission bits are limited to `0o777` (no setuid/setgid/sticky).
 //! - Total size and entry count are capped against decompression bombs.
 
@@ -30,6 +30,8 @@ pub fn safe_relative(path: &Path) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for c in path.components() {
         match c {
+            // `name:stream` would write into a hidden part of another file.
+            Component::Normal(p) if cfg!(windows) && p.to_string_lossy().contains(':') => return None,
             Component::Normal(p) => out.push(p),
             Component::CurDir => {}
             Component::ParentDir | Component::RootDir | Component::Prefix(_) => return None,
@@ -64,22 +66,44 @@ fn symlink_target_ok(link: &Path, target: &Path) -> bool {
 struct Budget {
     total: u64,
     entries: usize,
-    /// Symlinks created so far. Nothing may later be written at or through
-    /// one, which would let a chain of in-bounds links escape the root.
+    /// Symlinks created so far, checked again when everything is in place.
     links: Vec<PathBuf>,
 }
 
 impl Budget {
-    fn entry(&mut self, rel: &Path) -> Result<()> {
+    /// Nothing may be written at or through a symlink, which would let a
+    /// chain of in-bounds links escape the root. The disk is asked, because
+    /// `Link` and `link` are the same file on most Macs.
+    fn entry(&mut self, dest: &Path, rel: &Path) -> Result<()> {
         self.entries += 1;
         if self.entries > MAX_ENTRIES {
             bail!("archive has too many entries");
         }
-        if self.links.iter().any(|l| rel.starts_with(l)) {
-            bail!(
-                "archive entry `{}` would be written through a symbolic link",
-                rel.display()
-            );
+        let mut at = dest.to_path_buf();
+        for part in rel.components() {
+            at.push(part);
+            match fs::symlink_metadata(&at) {
+                Ok(m) if m.file_type().is_symlink() => bail!(
+                    "archive entry `{}` would be written through a symbolic link",
+                    rel.display()
+                ),
+                Ok(_) => {}
+                Err(_) => break,
+            }
+        }
+        Ok(())
+    }
+
+    /// Each link is in bounds by itself, but one may lead through another.
+    fn check_links(&self, dest: &Path) -> Result<()> {
+        let root = dest.canonicalize()?;
+        for l in &self.links {
+            if dest.join(l).canonicalize().is_ok_and(|real| !real.starts_with(&root)) {
+                bail!(
+                    "archive contains a symbolic link `{}` pointing outside the archive",
+                    l.display()
+                );
+            }
         }
         Ok(())
     }
@@ -163,7 +187,7 @@ fn extract_tar(reader: impl Read, dest: &Path) -> Result<Vec<Extracted>> {
             }
             continue;
         };
-        budget.entry(&rel)?;
+        budget.entry(dest, &rel)?;
         let kind = entry.header().entry_type();
         let target = dest.join(&rel);
         if kind.is_dir() {
@@ -191,6 +215,7 @@ fn extract_tar(reader: impl Read, dest: &Path) -> Result<Vec<Extracted>> {
         }
         // Hard links, devices, FIFOs and other special entries are skipped.
     }
+    budget.check_links(dest)?;
     Ok(out)
 }
 
@@ -207,7 +232,7 @@ fn extract_zip(archive: &Path, dest: &Path) -> Result<Vec<Extracted>> {
         let Some(rel) = file.enclosed_name().and_then(|p| safe_relative(&p)) else {
             bail!("archive entry `{name}` escapes the extraction directory");
         };
-        budget.entry(&rel)?;
+        budget.entry(dest, &rel)?;
         let target = dest.join(&rel);
         let mode = file.unix_mode();
         let is_symlink = mode.is_some_and(|m| m & 0o170000 == 0o120000);
@@ -231,6 +256,7 @@ fn extract_zip(archive: &Path, dest: &Path) -> Result<Vec<Extracted>> {
             });
         }
     }
+    budget.check_links(dest)?;
     Ok(out)
 }
 
@@ -321,6 +347,51 @@ pub(crate) mod tests {
 
         fs::write(dir.join("evil.zip"), make("../evil.txt")).unwrap();
         assert!(extract(&dir.join("evil.zip"), Format::Zip, &dir.join("y")).is_err());
+        fs::remove_dir_all(dir).ok();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_cannot_lead_outside() {
+        let pack = |entries: &[(&str, Option<&str>)]| {
+            let mut b = tar::Builder::new(flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast()));
+            for (path, link) in entries {
+                let mut h = tar::Header::new_gnu();
+                h.set_mode(0o755);
+                if let Some(to) = link {
+                    h.set_entry_type(tar::EntryType::Symlink);
+                    h.set_size(0);
+                    b.append_link(&mut h, path, to).unwrap();
+                } else {
+                    h.set_size(1);
+                    b.append_data(&mut h, path, &b"x"[..]).unwrap();
+                }
+            }
+            b.into_inner().unwrap().finish().unwrap()
+        };
+        let dir = temp_dir("links");
+        let ar = dir.join("a.tar.gz");
+        let run = |tag: &str, entries: &[(&str, Option<&str>)]| {
+            fs::write(&ar, pack(entries)).unwrap();
+            extract(&ar, Format::TarGz, &dir.join(tag))
+        };
+        assert!(run("fine", &[("a/file", None), ("b", Some("a/file"))]).is_ok());
+        // `a/b/up` is the root, so `out` is the folder above it.
+        let chain = [
+            ("a/b/file", None),
+            ("a/b/up", Some("../..")),
+            ("out", Some("a/b/up/..")),
+        ];
+        assert!(run("chain", &chain).unwrap_err().0.contains("outside"));
+        for name in ["out/evil", "OUT/evil", "out"] {
+            let mut entries = chain.to_vec();
+            entries.push((name, None));
+            assert!(
+                run(&format!("w-{}", name.replace('/', "-")), &entries).is_err(),
+                "{name}"
+            );
+            assert!(!dir.join("evil").exists(), "{name} escaped");
+        }
         fs::remove_dir_all(dir).ok();
     }
 

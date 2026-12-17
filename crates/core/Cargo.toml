@@ -22,3 +22,7 @@ zip = { version = "9", default-features = false, features = ["deflate-flate2-zli
 flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
 tar = { version = "0.4", default-features = false }
 lzma-rust2 = { version = "0", default-features = false, features = ["std", "xz", "optimization"] }
+
+[target.'cfg(windows)'.dependencies]
+# Start menu shortcuts (IShellLink). Already in the tree through iced.
+windows = { version = "0.62", features = ["Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }

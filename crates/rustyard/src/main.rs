@@ -9,20 +9,42 @@ fn main() -> ExitCode {
     let args = cli::Cli::parse();
     match args.command {
         None | Some(cli::Command::Gui) => run_gui(),
-        Some(cmd) => match cli::run(cmd) {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(e) => {
-                eprintln!("error: {e}");
-                ExitCode::FAILURE
+        Some(cmd) => {
+            stop_quietly_when_output_closes();
+            match cli::run(cmd) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    ExitCode::FAILURE
+                }
             }
-        },
+        }
     }
+}
+
+/// `rustyard list | head -1`: the reader leaves before everything is
+/// printed. `println!` panics then; end like other command-line tools do.
+fn stop_quietly_when_output_closes() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let closed = info
+            .payload()
+            .downcast_ref::<String>()
+            .is_some_and(|m| m.starts_with("failed printing to stdout"));
+        if closed {
+            std::process::exit(0);
+        }
+        report(info);
+    }));
 }
 
 #[cfg(feature = "gui")]
 fn run_gui() -> ExitCode {
     #[cfg(windows)]
-    detach_own_console();
+    {
+        detach_own_console();
+        report_in_a_box_on_panic();
+    }
     // wgpu picks Vulkan first on Windows. Measured on an affected machine,
     // every Vulkan swapchain resize stalled about 2 s (60 resize steps:
     // 60-120 s), against about 50 ms per step on DX12. Prefer DX12 unless
@@ -39,6 +61,10 @@ fn run_gui() -> ExitCode {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
             eprintln!("error: {e}");
+            #[cfg(windows)]
+            if !has_console() {
+                show_error(&format!("Rustyard could not open its window.\n\n{e}"));
+            }
             ExitCode::FAILURE
         }
     }
@@ -96,12 +122,55 @@ fn detach_own_console() {
     unsafe extern "system" {
         fn GetConsoleProcessList(list: *mut u32, count: u32) -> u32;
         fn FreeConsole() -> i32;
+        fn SetStdHandle(which: u32, handle: *mut std::ffi::c_void) -> i32;
     }
     let mut pids = [0u32; 2];
-    // SAFETY: the buffer is valid for `count` entries; both calls have no other preconditions.
+    // SAFETY: the buffer is valid for `count` entries; the calls have no other preconditions.
     unsafe {
         if GetConsoleProcessList(pids.as_mut_ptr(), pids.len() as u32) == 1 {
             FreeConsole();
+            // The standard handles still name the closed console. Left like
+            // that, starting a setup program, a package manager or Rustyard
+            // itself fails with "The request is not supported".
+            for which in [-10i32, -11, -12] {
+                SetStdHandle(which as u32, std::ptr::null_mut());
+            }
         }
     }
+}
+
+#[cfg(all(windows, feature = "gui"))]
+fn has_console() -> bool {
+    unsafe extern "system" {
+        fn GetConsoleWindow() -> *mut std::ffi::c_void;
+    }
+    // SAFETY: no preconditions.
+    !unsafe { GetConsoleWindow() }.is_null()
+}
+
+/// Without a console, a panic message goes nowhere and the window just
+/// vanishes. Release builds abort on panic, so say why before that.
+#[cfg(all(windows, feature = "gui"))]
+fn report_in_a_box_on_panic() {
+    let report = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        report(info);
+        if !has_console() {
+            show_error(&format!("Rustyard stopped unexpectedly.\n\n{info}"));
+        }
+    }));
+}
+
+/// A message box, for errors no console is left to show.
+#[cfg(all(windows, feature = "gui"))]
+fn show_error(message: &str) {
+    #[link(name = "user32")]
+    unsafe extern "system" {
+        fn MessageBoxW(owner: *mut std::ffi::c_void, text: *const u16, caption: *const u16, kind: u32) -> i32;
+    }
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (text, caption) = (wide(message), wide("Rustyard"));
+    const MB_ICONERROR: u32 = 0x10;
+    // SAFETY: both strings are NUL-terminated and outlive the call.
+    unsafe { MessageBoxW(std::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), MB_ICONERROR) };
 }

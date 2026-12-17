@@ -1,0 +1,9 @@
+name = "rustpm"
+repository = "https://github.com/talha-shah2031/rustpm"
+category = "server"
+binaries = ["rustpm"]
+alternatives_to = [{ name = "pm2", relation = "partial", notes = "systemd-backed and Linux-only; no Node.js runtime or daemon." }]
+
+[install.linux]
+type = "binary"
+asset_pattern = "rustpm-*-unknown-linux-musl"

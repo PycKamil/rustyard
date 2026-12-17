@@ -1,0 +1,8 @@
+name = "Alter Zero"
+repository = "https://github.com/linuztx/alter-zero"
+alternatives_to = [
+  { name = "claude-code", relation = "partial", notes = "A terminal coding agent with a similar workflow: slash commands, MCP servers, hooks, skills, AGENTS.md and Claude Code plugins, plus a headless -p mode for scripts. It is a community project, not made by Anthropic, and works with many providers (Anthropic with an API key or console sign-in, OpenRouter, Ollama, LM Studio and others), so results depend on the model you pick. Keep Claude Code if you rely on Anthropic's own features or support." },
+  { name = "codex-cli", relation = "partial", notes = "Covers the same terminal agent loop, reads AGENTS.md and can load Codex plugins and use a ChatGPT Codex sign-in. It is a community project, not made by OpenAI, and its commands, settings and sandboxing differ, so keep Codex CLI if your scripts or team depend on it." },
+]
+category = "development"
+binaries = ["alter-zero"]

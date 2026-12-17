@@ -1,0 +1,12 @@
+name = "Sonora"
+repository = "https://github.com/sonorahq/sonora"
+alternatives_to = [
+  { name = "spotify", relation = "partial", notes = "Plays Spotify through Spotify's own player and shows up as a Spotify Connect device, and also streams Apple Music, YouTube Music, Deezer, Tidal, SoundCloud, Subsonic, Jellyfin and Plex, plus local files, in one app. A service that needs a subscription still needs one in Sonora. It is an unofficial client, so it can break when a service changes; keep the official app if you rely on features Sonora lacks." },
+]
+category = "productivity"
+binaries = ["sonora"]
+gui = true
+
+[install.macos]
+type = "dmg"
+asset_pattern = "sonora-*-macos.dmg"

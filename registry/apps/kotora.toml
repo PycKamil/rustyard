@@ -1,0 +1,27 @@
+name = "Kotora"
+repository = "https://github.com/hanami117/kotora"
+icon = "https://raw.githubusercontent.com/hanami117/kotora/HEAD/assets/icons/hicolor/512x512/apps/io.github.hanami117.kotora.png"
+category = "productivity"
+alternatives_to = [
+  { name = "taiga", relation = "partial", notes = "Same idea: it recognises the episode playing in your media player and offers to update your MyAnimeList or AniList list. Kotora also does manga, mirrors edits between MAL and AniList, and shows airing schedules. It does not play or download video and has no torrent features; keep Taiga if you rely on those." },
+]
+binaries = ["kot"]
+gui = true
+
+[packages]
+homebrew-cask = "hanami117/kotora/kotora"
+
+[install.windows]
+type = "zip"
+asset_pattern = "Kotora-*-windows-x64.zip"
+arches = ["x86_64"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "Kotora-macOS.dmg"
+arches = ["aarch64"]
+
+[install.linux]
+type = "appimage"
+asset_pattern = "Kotora-x86_64.AppImage"
+arches = ["x86_64"]

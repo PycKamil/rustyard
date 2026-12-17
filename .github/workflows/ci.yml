@@ -1,12 +1,27 @@
 name: CI
 
+# Adding applications changes no code. The Registry workflow checks those
+# entries; registry/index.json is built into the program, so it is tested here.
 on:
   push:
     branches: [main]
+    paths-ignore: ["registry/apps/**", "registry/incumbents.toml", "**.md"]
   pull_request:
+    paths-ignore: ["registry/apps/**", "registry/incumbents.toml", "**.md"]
 
 permissions:
   contents: read
+
+# A newer push to the same pull request replaces the run before it.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+# Releases are built with full optimisation in release.yml. Here it only costs
+# time: these settings build the same code in a fraction of it.
+env:
+  CARGO_PROFILE_RELEASE_LTO: "false"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
 
 jobs:
   test:
@@ -22,6 +37,8 @@ jobs:
         with:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Linux GUI build dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev
@@ -41,3 +58,15 @@ jobs:
           start=$(date +%s%N); for i in $(seq 20); do "$bin" search grep > /dev/null; done; end=$(date +%s%N)
           echo "mean 'rustyard search grep': $(( (end - start) / 20000000 )) ms"
           test "$size" -lt 31457280 || { echo "binary exceeds the 30 MiB budget"; exit 1; }
+      - name: Install, update and remove real applications
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then sudo apt-get install -y desktop-file-utils; fi
+          bash scripts/e2e.sh "$PWD/target/release/rustyard"
+      - name: Install, update and remove real applications (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          RUSTYARD_HOME: ${{ runner.temp }}\rustyard
+        run: bash scripts/e2e.sh "$PWD/target/release/rustyard.exe"

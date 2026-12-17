@@ -1,0 +1,12 @@
+name = "rustyRemote"
+repository = "https://github.com/norbertojr/rustyRemote"
+description = "Tabbed RDP and SSH connection manager for Windows."
+alternatives_to = [{ name = "mremoteng", relation = "partial", notes = "Covers RDP and SSH only, and its interface is in Portuguese. Keep mRemoteNG if you need VNC, Telnet or its other protocols." }]
+category = "productivity"
+icon = "https://raw.githubusercontent.com/norbertojr/rustyRemote/HEAD/assets/icon.png"
+gui = true
+
+[install.windows]
+type = "exe"
+asset_pattern = "rustyRemote-win-Setup.exe"
+arches = ["x86_64"]

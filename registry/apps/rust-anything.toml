@@ -1,0 +1,5 @@
+name = "Rust Anything"
+repository = "https://github.com/erkamyaman/rust-anything"
+category = "development"
+icon = "https://raw.githubusercontent.com/erkamyaman/rust-anything/HEAD/docs/assets/logo.png"
+binaries = ["rust-anything"]

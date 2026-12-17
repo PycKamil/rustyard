@@ -1,0 +1,8 @@
+name = "Pathfinder"
+repository = "https://github.com/bariskisir/pathfinder"
+description = "Open-source cross-platform Git desktop client built with Rust and GPUI."
+icon = "https://raw.githubusercontent.com/bariskisir/pathfinder/HEAD/build/icon.png"
+alternatives_to = [{ name = "smartgit", relation = "partial", notes = "Open-source desktop Git client. Pathfinder is still in beta and has fewer features than SmartGit, which also offers commercial support." }]
+category = "development"
+binaries = ["pathfinder"]
+gui = true

@@ -8,7 +8,7 @@ use crate::assets::Asset;
 use crate::manifest::{Manifest, Relation};
 use crate::paths::Paths;
 use crate::platform::Os;
-use crate::{Error, Result, bail, net, receipts};
+use crate::{Error, Result, bail, net, receipts, self_update};
 use serde::{Deserialize, Serialize};
 
 pub const SCHEMA: u32 = 1;
@@ -27,6 +27,9 @@ pub struct Index {
     pub apps: Vec<App>,
     #[serde(default)]
     pub incumbents: Vec<Incumbent>,
+    /// Rustyard's own newest release, so it can update itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rustyard: Option<self_update::Release>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -70,6 +73,9 @@ pub struct Incumbent {
     /// Executable names that reveal it is installed.
     #[serde(default)]
     pub commands: Vec<String>,
+    /// Names it has in the Start menu, /Applications or a Linux app menu.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub apps: Vec<String>,
     /// Limit detection to these systems (a `find.exe` on Windows is not GNU find).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub os: Vec<Os>,

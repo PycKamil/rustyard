@@ -1,5 +1,6 @@
 # Well-known software that applications in this registry can replace.
 # `commands` are executable names Oxidize looks for on PATH (locally only).
+# `apps` are names in the Start menu, /Applications or a Linux app menu.
 # `os` limits detection where a same-named program is something else.
 
 [[incumbent]]
@@ -7,6 +8,7 @@ id = "vscode"
 name = "VS Code"
 aliases = ["Visual Studio Code", "code"]
 commands = ["code"]
+apps = ["Visual Studio Code"]
 
 [[incumbent]]
 id = "vim"
@@ -200,6 +202,7 @@ id = "terminal"
 name = "Terminal emulator"
 aliases = ["iterm", "iterm2", "windows terminal", "gnome-terminal", "konsole", "kitty"]
 commands = ["gnome-terminal", "konsole"]
+apps = ["iTerm", "iTerm2", "kitty"]
 
 [[incumbent]]
 id = "oh-my-posh"
@@ -256,6 +259,7 @@ commands = ["fdupes"]
 id = "dupeguru"
 name = "dupeGuru"
 commands = ["dupeguru"]
+apps = ["dupeGuru"]
 
 [[incumbent]]
 id = "eslint"
@@ -299,35 +303,41 @@ id = "teamviewer"
 name = "TeamViewer"
 aliases = ["AnyDesk", "remote desktop"]
 commands = ["teamviewer"]
+apps = ["TeamViewer", "AnyDesk"]
 
 [[incumbent]]
 id = "spotify"
 name = "Spotify"
 commands = ["spotify"]
+apps = ["Spotify"]
 
 [[incumbent]]
 id = "irfanview"
 name = "IrfanView"
 aliases = ["image viewer", "Windows Photos"]
 commands = ["i_view64", "i_view32"]
+apps = ["IrfanView", "IrfanView 64"]
 
 [[incumbent]]
 id = "flameshot"
 name = "Flameshot"
 aliases = ["screenshot"]
 commands = ["flameshot"]
+apps = ["Flameshot"]
 
 [[incumbent]]
 id = "textexpander"
 name = "TextExpander"
 aliases = ["AutoHotkey hotstrings", "text expander"]
 commands = ["textexpander"]
+apps = ["TextExpander"]
 
 [[incumbent]]
 id = "hexchat"
 name = "HexChat"
 aliases = ["IRC client", "irssi"]
 commands = ["hexchat", "irssi"]
+apps = ["HexChat"]
 
 [[incumbent]]
 id = "mutt"
@@ -341,12 +351,14 @@ id = "element"
 name = "Element"
 aliases = ["Matrix client"]
 commands = ["element-desktop"]
+apps = ["Element"]
 
 [[incumbent]]
 id = "nmap"
 name = "Nmap"
 aliases = ["port scanner"]
 commands = ["nmap"]
+apps = ["Zenmap", "Nmap - Zenmap GUI"]
 
 [[incumbent]]
 id = "traceroute"
@@ -359,6 +371,7 @@ id = "mtr"
 name = "mtr"
 aliases = ["My Traceroute", "WinMTR"]
 commands = ["mtr"]
+apps = ["WinMTR"]
 
 [[incumbent]]
 id = "ping"
@@ -382,6 +395,7 @@ id = "wireshark"
 name = "Wireshark"
 aliases = ["tshark", "packet capture"]
 commands = ["wireshark", "tshark"]
+apps = ["Wireshark"]
 
 [[incumbent]]
 id = "ngrok"
@@ -425,17 +439,20 @@ id = "onenote"
 name = "OneNote"
 aliases = ["Microsoft OneNote"]
 commands = ["onenote"]
+apps = ["OneNote", "Microsoft OneNote"]
 
 [[incumbent]]
 id = "typora"
 name = "Typora"
 aliases = ["markdown editor"]
 commands = ["typora"]
+apps = ["Typora"]
 
 [[incumbent]]
 id = "obsidian"
 name = "Obsidian"
 commands = ["obsidian"]
+apps = ["Obsidian"]
 
 [[incumbent]]
 id = "df"
@@ -591,6 +608,7 @@ id = "postman"
 name = "Postman"
 aliases = ["Insomnia", "Newman", "API client"]
 commands = ["newman"]
+apps = ["Postman", "Insomnia"]
 
 [[incumbent]]
 id = "i3"
@@ -602,6 +620,7 @@ commands = ["i3"]
 id = "fancyzones"
 name = "FancyZones"
 aliases = ["PowerToys"]
+apps = ["PowerToys", "PowerToys (Preview)"]
 
 [[incumbent]]
 id = "lazydocker"
@@ -651,17 +670,20 @@ commands = ["dovecot"]
 id = "zerotier"
 name = "ZeroTier"
 commands = ["zerotier-cli"]
+apps = ["ZeroTier", "ZeroTier One"]
 
 [[incumbent]]
 id = "tailscale"
 name = "Tailscale"
 commands = ["tailscale"]
+apps = ["Tailscale"]
 
 [[incumbent]]
 id = "qbittorrent"
 name = "qBittorrent"
 aliases = ["uTorrent", "Transmission"]
 commands = ["qbittorrent", "transmission-cli"]
+apps = ["qBittorrent", "uTorrent", "Transmission", "Transmission Qt Client"]
 
 [[incumbent]]
 id = "cmus"
@@ -688,6 +710,7 @@ id = "etcher"
 name = "balenaEtcher"
 aliases = ["Rufus", "Etcher"]
 commands = ["balena-etcher"]
+apps = ["balenaEtcher", "Rufus"]
 
 [[incumbent]]
 id = "codespell"
@@ -699,11 +722,13 @@ id = "linkchecker"
 name = "LinkChecker"
 aliases = ["broken link checker"]
 commands = ["linkchecker"]
+apps = ["LinkChecker"]
 
 [[incumbent]]
 id = "powerpoint"
 name = "PowerPoint"
 aliases = ["Keynote"]
+apps = ["PowerPoint", "Microsoft PowerPoint", "Keynote"]
 
 [[incumbent]]
 id = "ccache"
@@ -723,6 +748,7 @@ name = "Magit"
 id = "quick-share"
 name = "Quick Share"
 aliases = ["Nearby Share"]
+apps = ["Quick Share", "Quick Share from Google"]
 
 [[incumbent]]
 id = "warp-stabilizer"
@@ -778,3 +804,184 @@ name = "dircolors"
 [[incumbent]]
 id = "systemctl"
 name = "systemctl"
+
+[[incumbent]]
+id = "task-manager"
+name = "Windows Task Manager"
+aliases = ["task manager", "taskmgr", "windows task manager"]
+commands = ["taskmgr"]
+os = ["windows"]
+
+[[incumbent]]
+id = "homebrew"
+name = "Homebrew"
+aliases = ["brew"]
+commands = ["brew"]
+os = ["macos", "linux"]
+
+[[incumbent]]
+id = "chrome"
+name = "Chrome"
+aliases = ["Google Chrome", "Chromium", "Firefox", "Microsoft Edge", "Safari", "Brave", "web browser", "browser"]
+commands = ["google-chrome", "chromium"]
+apps = ["Google Chrome", "Chromium"]
+
+[[incumbent]]
+id = "flutter"
+name = "Flutter"
+commands = ["flutter"]
+
+[[incumbent]]
+id = "microsoft-store"
+name = "Microsoft Store"
+aliases = ["Windows Store", "msstore"]
+apps = ["Microsoft Store"]
+os = ["windows"]
+
+[[incumbent]]
+id = "unigetui"
+name = "UniGetUI"
+aliases = ["WingetUI"]
+apps = ["UniGetUI", "WingetUI"]
+os = ["windows"]
+
+[[incumbent]]
+id = "winget"
+name = "winget"
+aliases = ["Windows Package Manager", "WinGet CLI"]
+commands = ["winget"]
+os = ["windows"]
+
+[[incumbent]]
+id = "pm2"
+name = "PM2"
+aliases = ["pm2 process manager"]
+commands = ["pm2"]
+
+[[incumbent]]
+id = "claude-code"
+name = "Claude Code"
+aliases = ["claude", "Anthropic Claude Code", "AI coding agent", "coding agent"]
+commands = ["claude"]
+
+[[incumbent]]
+id = "codex-cli"
+name = "Codex CLI"
+aliases = ["codex", "OpenAI Codex", "OpenAI Codex CLI"]
+commands = ["codex"]
+
+[[incumbent]]
+id = "gitleaks"
+name = "Gitleaks"
+commands = ["gitleaks"]
+
+[[incumbent]]
+id = "wispr-flow"
+name = "Wispr Flow"
+apps = ["Wispr Flow"]
+
+[[incumbent]]
+id = "intellij-idea"
+name = "IntelliJ IDEA Ultimate"
+aliases = ["IntelliJ IDEA", "IntelliJ IDEA with Ultimate"]
+apps = ["IntelliJ IDEA", "IntelliJ IDEA Ultimate"]
+
+[[incumbent]]
+id = "plex"
+name = "Plex Media Server"
+aliases = ["Plex", "PMS"]
+apps = ["Plex Media Server"]
+
+[[incumbent]]
+id = "jellyfin"
+name = "Jellyfin"
+aliases = ["Jellyfin Server"]
+commands = ["jellyfin"]
+apps = ["Jellyfin", "Jellyfin Server"]
+
+[[incumbent]]
+id = "emby"
+name = "Emby Server"
+aliases = ["Emby"]
+apps = ["EmbyServer", "Emby Server"]
+
+[[incumbent]]
+id = "mremoteng"
+name = "mRemoteNG"
+aliases = ["mRemote", "remote connections manager"]
+commands = ["mremoteng"]
+apps = ["mRemoteNG"]
+
+[[incumbent]]
+id = "pingnoo"
+name = "Pingnoo"
+aliases = ["pingnoo"]
+commands = ["pingnoo"]
+apps = ["Pingnoo"]
+
+[[incumbent]]
+id = "smartgit"
+name = "SmartGit"
+commands = ["smartgit"]
+apps = ["SmartGit"]
+
+[[incumbent]]
+id = "taskbar"
+name = "Built-in taskbar"
+aliases = ["system taskbar"]
+os = ["windows"]
+
+[[incumbent]]
+id = "musicbee"
+name = "MusicBee"
+apps = ["MusicBee"]
+os = ["windows"]
+
+[[incumbent]]
+id = "foobar2000"
+name = "foobar2000"
+apps = ["foobar2000"]
+
+[[incumbent]]
+id = "rhythmbox"
+name = "Rhythmbox"
+commands = ["rhythmbox"]
+apps = ["Rhythmbox"]
+os = ["linux"]
+
+[[incumbent]]
+id = "skydive"
+name = "OpenAI Skydive"
+aliases = ["Skydive", "computer use agent"]
+
+[[incumbent]]
+id = "file-explorer"
+name = "File Explorer"
+aliases = ["Windows Explorer", "explorer.exe"]
+os = ["windows"]
+
+[[incumbent]]
+id = "finder"
+name = "Finder"
+aliases = ["macOS Finder"]
+os = ["macos"]
+
+[[incumbent]]
+id = "apple-music"
+name = "Apple Music"
+aliases = ["iTunes", "Apple Music app"]
+apps = ["Music", "Apple Music", "iTunes"]
+
+[[incumbent]]
+id = "cider"
+name = "Cider"
+aliases = ["Cider Apple Music"]
+commands = ["cider"]
+apps = ["Cider"]
+
+[[incumbent]]
+id = "taiga"
+name = "Taiga"
+os = ["windows"]
+commands = ["taiga"]
+apps = ["Taiga"]

@@ -1,0 +1,23 @@
+name = "Apiferry"
+repository = "https://github.com/saikatnjm/apiferry"
+alternatives_to = [
+  { name = "postman", relation = "partial", notes = "A Postman-like desktop app: collections, environments, pm.* scripts and a runner, and it imports Postman and Insomnia collections. Team sharing runs on a server you host; there is no cloud account. Postman still has Flows, a public API network, cloud-run monitors and far more integrations." },
+]
+category = "development"
+description = "A Postman-like desktop API client, with a self-hosted server for team sync and chat."
+icon = "https://raw.githubusercontent.com/saikatnjm/apiferry/HEAD/crates/desktop/icons/128x128@2x.png"
+binaries = ["apiferry"]
+gui = true
+
+[install.windows]
+type = "binary"
+asset_pattern = "Apiferry-windows-x64.exe"
+arches = ["x86_64"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "Apiferry-macos-*.dmg"
+
+[install.linux]
+type = "tar.gz"
+asset_pattern = "Apiferry-linux-*.tar.gz"

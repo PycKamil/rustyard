@@ -209,6 +209,9 @@ pub fn classify(name: &str) -> Traits {
         Some(Os::Windows)
     } else if n.contains("darwin") || n.contains("macos") || n.contains("apple") || has("osx") || has("mac") {
         Some(Os::Macos)
+    } else if n.contains("android") {
+        // `aarch64-linux-android` names Linux, but needs Android's libc.
+        None
     } else if n.contains("linux") {
         Some(Os::Linux)
     } else if format == Some(Format::Binary) && n.ends_with(".exe") {
@@ -662,6 +665,25 @@ mod tests {
         assert_eq!(
             pick(&names, Os::Windows, Arch::X86_64).unwrap(),
             "deno-x86_64-pc-windows-msvc.zip"
+        );
+    }
+
+    #[test]
+    fn android_builds_are_not_linux() {
+        // navi v2.24.0: the Android triple is shorter than the GNU one.
+        let names = [
+            "navi-v2.24.0-aarch64-linux-android.tar.gz",
+            "navi-v2.24.0-aarch64-unknown-linux-gnu.tar.gz",
+            "navi-v2.24.0-armv7-linux-androideabi.tar.gz",
+            "navi-v2.24.0-x86_64-unknown-linux-musl.tar.gz",
+        ];
+        assert_eq!(
+            pick(&names, Os::Linux, Arch::Aarch64).unwrap(),
+            "navi-v2.24.0-aarch64-unknown-linux-gnu.tar.gz"
+        );
+        assert_eq!(
+            pick(&["t-aarch64-linux-android.tar.gz"], Os::Linux, Arch::Aarch64),
+            None
         );
     }
 

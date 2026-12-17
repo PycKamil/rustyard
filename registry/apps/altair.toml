@@ -1,0 +1,17 @@
+name = "Altair App Store"
+repository = "https://github.com/dcryptoniun/AltairAppStore"
+description = "Curated native Windows app store and unified package manager built with GPUI."
+alternatives_to = [
+  { name = "unigetui", relation = "direct", notes = "Unifies WinGet, Scoop, Chocolatey, GitHub Releases, and global dev tools in a native GPUI desktop shell with curated Starter Packs, Smart Update Guards, and a CLI." },
+  { name = "microsoft-store", relation = "partial", notes = "Browses curated apps and delegates Store installs through WinGet (`msstore`); paid Store purchases and OS system components stay in Microsoft Store." },
+  { name = "winget", relation = "partial", notes = "Adds a curated GUI storefront, updates dashboard, Scoop/Chocolatey/GitHub/dev-tool sync, and Smart Guards around the system winget CLI, which Altair still delegates WinGet installs to." },
+]
+category = "system"
+icon = "https://raw.githubusercontent.com/dcryptoniun/AltairAppStore/HEAD/assets/icons/altair.png"
+binaries = ["altair"]
+gui = true
+
+[install.windows]
+type = "exe"
+asset_pattern = "altair-*-windows-x64-setup.exe"
+arches = ["x86_64"]

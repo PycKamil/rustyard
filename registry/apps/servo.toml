@@ -1,0 +1,6 @@
+name = "Servo"
+repository = "https://github.com/servo/servo"
+description = "A web browser engine written in Rust, with a small test browser."
+category = "productivity"
+gui = true
+alternatives_to = [{ name = "chrome", relation = "partial", notes = "Servo is an experimental browser engine with a simple test browser. Many websites do not work yet, so keep your normal browser for daily use." }]

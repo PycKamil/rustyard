@@ -5,10 +5,13 @@ use rustyard_core::config::Config;
 use rustyard_core::install::{self, Host, Progress};
 use rustyard_core::manifest::Relation;
 use rustyard_core::paths::Paths;
+use rustyard_core::platform::Os;
 use rustyard_core::receipts::{self, Method};
 use rustyard_core::registry::{self, Index};
-use rustyard_core::{Result, bail, oxidize, pathenv, replace, search, version};
+use rustyard_core::{Result, bail, oxidize, pathenv, replace, search, self_update, version};
 use std::io::{IsTerminal, Write};
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Parser)]
 #[command(name = "rustyard", version, about = "There's a Rust alternative for that.")]
@@ -43,7 +46,8 @@ pub enum Command {
     },
     /// Undo `replace`: the old name opens the original program again.
     Restore { app: String },
-    /// Update installed applications.
+    /// Update installed applications, or Rustyard itself ("rustyard update
+    /// rustyard").
     Update {
         app: Option<String>,
         #[arg(long)]
@@ -125,22 +129,38 @@ impl Ctx {
     }
 
     fn app(&self, name: &str) -> Result<&registry::App> {
-        if let Some(a) = self.index.app(name) {
-            return Ok(a);
-        }
-        let norm = registry::normalize(name);
-        if let Some(a) =
-            self.index.apps.iter().find(|a| {
-                registry::normalize(&a.manifest.name) == norm || a.manifest.binaries.iter().any(|b| b == name)
-            })
-        {
-            return Ok(a);
-        }
-        match search::search(&self.index, name, Some(self.host.platform.os)).first() {
-            Some(h) => bail!("no application called `{name}`. Did you mean `{}`?", h.app.id()),
-            None => bail!("no application called `{name}`"),
-        }
+        resolve(&self.index, name, self.host.platform.os)
     }
+
+    /// The id an installed app's receipt is stored under. Accepts the same
+    /// names as `install` (display name, binary), and falls back to the name
+    /// as typed for apps no longer in the registry.
+    fn installed_id(&self, name: &str) -> String {
+        installed_id(&self.index, name, self.host.platform.os)
+    }
+}
+
+/// Find an application by id, display name or binary name.
+fn resolve<'a>(index: &'a Index, name: &str, os: Os) -> Result<&'a registry::App> {
+    if let Some(a) = index.app(name) {
+        return Ok(a);
+    }
+    let norm = registry::normalize(name);
+    if let Some(a) = index
+        .apps
+        .iter()
+        .find(|a| registry::normalize(&a.manifest.name) == norm || a.manifest.binaries.iter().any(|b| b == name))
+    {
+        return Ok(a);
+    }
+    match search::search(index, name, Some(os)).first() {
+        Some(h) => bail!("no application called `{name}`. Did you mean `{}`?", h.app.id()),
+        None => bail!("no application called `{name}`"),
+    }
+}
+
+fn installed_id(index: &Index, name: &str, os: Os) -> String {
+    resolve(index, name, os).map_or_else(|_| name.to_string(), |a| a.id().to_string())
 }
 
 fn confirm(question: &str, yes: bool) -> bool {
@@ -185,6 +205,25 @@ fn progress(p: Progress) {
         Progress::Install => eprintln!("  installing"),
         Progress::Run(cmd) => eprintln!("  running: {cmd}"),
     }
+}
+
+/// Update Rustyard itself.
+fn update_self(ctx: &Ctx, yes: bool) -> Result<()> {
+    let Some(release) = self_update::available(&ctx.index, VERSION) else {
+        println!("Rustyard {VERSION} is the newest version.");
+        return Ok(());
+    };
+    let new = version::display(&release.version);
+    println!("Rustyard {VERSION} → {new}");
+    if !confirm("Update Rustyard?", yes) {
+        return Ok(());
+    }
+    let Some(exe) = self_update::this_program() else {
+        bail!("cannot find where Rustyard is installed");
+    };
+    self_update::update(release, ctx.host.platform, &exe, &ctx.paths, &mut progress)?;
+    println!("Rustyard updated to {new}.");
+    Ok(())
 }
 
 fn install_one(ctx: &Ctx, id: &str, yes: bool, verb: &str) -> Result<bool> {
@@ -363,8 +402,7 @@ pub fn run(cmd: Command) -> Result<()> {
             }
         }
         Command::Restore { app } => {
-            let id = ctx.app(&app).map(|a| a.id().to_string()).unwrap_or(app);
-            println!("{}", replace::restore(&ctx.paths, &id)?);
+            println!("{}", replace::restore(&ctx.paths, &ctx.installed_id(&app))?);
         }
         Command::AutoUpdate { app: None, .. } => {
             if ctx.config.auto_update.is_empty() {
@@ -375,7 +413,11 @@ pub fn run(cmd: Command) -> Result<()> {
             }
         }
         Command::AutoUpdate { app: Some(a), off } => {
-            let id = ctx.app(&a)?.id().to_string();
+            let id = if a == self_update::ID {
+                a
+            } else {
+                ctx.app(&a)?.id().to_string()
+            };
             let mut config = ctx.config.clone();
             if off {
                 config.auto_update.remove(&id);
@@ -417,9 +459,17 @@ pub fn run(cmd: Command) -> Result<()> {
                     Err(e) => eprintln!("{}: {e}", u.name),
                 }
             }
+            if ctx.config.auto_update.contains(self_update::ID) && self_update::available(&ctx.index, VERSION).is_some()
+            {
+                update_self(&ctx, true)?;
+            }
         }
         Command::Update { app, all, yes, .. } => {
             ctx.sync(true);
+            if app.as_deref() == Some(self_update::ID) {
+                return update_self(&ctx, yes);
+            }
+            let own = self_update::available(&ctx.index, VERSION).map(|r| version::display(&r.version));
             let installed = receipts::load_all(&ctx.paths);
             let updates = install::updates(&ctx.index, &installed);
             let selected: Vec<_> = match (&app, all) {
@@ -429,7 +479,10 @@ pub fn run(cmd: Command) -> Result<()> {
                 }
                 (None, true) => updates,
                 (None, false) => {
-                    if updates.is_empty() {
+                    if let Some(new) = own {
+                        println!("Rustyard {VERSION} → {new}. Run `rustyard update rustyard`.");
+                    }
+                    if updates.is_empty() && own.is_none() {
                         println!("Everything is up to date.");
                     }
                     for u in &updates {
@@ -456,7 +509,7 @@ pub fn run(cmd: Command) -> Result<()> {
             }
         }
         Command::Uninstall { app, yes } => {
-            let id = ctx.index.app(&app).map(|a| a.id().to_string()).unwrap_or(app);
+            let id = ctx.installed_id(&app);
             let Some(r) = receipts::load(&ctx.paths, &id) else {
                 bail!("`{id}` was not installed by Rustyard, so Rustyard will not remove it.");
             };
@@ -466,7 +519,7 @@ pub fn run(cmd: Command) -> Result<()> {
             let out = install::uninstall(&r, &ctx.paths, true)?;
             println!("{} uninstalled ({} items removed).", r.name, out.removed.len());
             for k in out.kept {
-                println!("  left in place (outside Rustyard's directories): {}", k.display());
+                println!("  left in place, because it is not Rustyard's: {}", k.display());
             }
             if let Some(m) = out.message {
                 println!("  {m}");
@@ -495,7 +548,7 @@ pub fn run(cmd: Command) -> Result<()> {
         Command::Oxidize => {
             let found = oxidize::scan(&ctx.index);
             if found.is_empty() {
-                println!("No software with a listed Rust alternative was found on PATH.");
+                println!("No software with a listed Rust alternative was found.");
             }
             let installed = receipts::load_all(&ctx.paths);
             for f in found {
@@ -540,5 +593,24 @@ fn truncate(s: &str, n: usize) -> String {
         let mut t: String = s.chars().take(n - 1).collect();
         t.push('…');
         t
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rustyard_core::registry::BUNDLED;
+
+    #[test]
+    fn installed_id_accepts_what_install_accepts() {
+        let index = Index::parse(BUNDLED.as_bytes()).unwrap();
+        // `rustyard install rg` installs ripgrep, so `uninstall rg` must find it.
+        assert_eq!(installed_id(&index, "rg", Os::Linux), "ripgrep");
+        assert_eq!(installed_id(&index, "ripgrep", Os::Linux), "ripgrep");
+        // Apps that left the registry keep the name as typed.
+        assert_eq!(
+            installed_id(&index, "gone-from-registry", Os::Linux),
+            "gone-from-registry"
+        );
     }
 }

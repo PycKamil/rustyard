@@ -1,0 +1,5 @@
+name = "DeskDive"
+repository = "https://github.com/lymvista/DeskDive"
+alternatives_to = [{ name = "skydive", relation = "partial", notes = "Desktop agent that reads the screen and clicks and types for you. Runs the model you choose (DeepSeek, Gemini Live, local Ollama or any OpenAI-compatible API) or works as an MCP server for coding agents. You supply the API key or the local model." }]
+category = "productivity"
+binaries = ["deskdive"]

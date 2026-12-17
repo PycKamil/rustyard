@@ -1,0 +1,13 @@
+name = "RSCode"
+repository = "https://github.com/rokartur/rscode"
+icon = "https://raw.githubusercontent.com/rokartur/rscode/HEAD/port/assets/icon.png"
+alternatives_to = [{ name = "vscode", relation = "partial", notes = "Supports VS Code settings, shortcuts and extensions. The default gallery is Open VSX, so some Marketplace extensions may be unavailable." }]
+category = "development"
+gui = true
+
+[install.windows]
+type = "exe"
+asset_pattern = "RSCodeUserSetup-*.exe"
+
+[install.linux]
+type = "appimage"

@@ -1,0 +1,25 @@
+name = "Noir Player"
+repository = "https://github.com/Abdullah-Masood-05/noir-music-player-desktop"
+category = "productivity"
+alternatives_to = [
+  { name = "musicbee", relation = "partial", notes = "Local library, playlists, equalizer and lyrics; no tag editor, plugins or device sync." },
+  { name = "foobar2000", relation = "partial", notes = "Plays a local library with playlists and an equalizer; far fewer formats, components and customisation options." },
+  { name = "rhythmbox", relation = "partial", notes = "Local library and playlists; no podcasts, internet radio or device sync." },
+]
+icon = "https://raw.githubusercontent.com/Abdullah-Masood-05/noir-music-player-desktop/HEAD/Noir_Player_Logo.png"
+gui = true
+
+[install.windows]
+type = "msi"
+asset_pattern = "noir-player-*-windows-x64.msi"
+arches = ["x86_64"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "noir-player-*-macos-arm64.dmg"
+arches = ["aarch64"]
+
+[install.linux]
+type = "deb"
+asset_pattern = "noir-player-*-linux-x64.deb"
+arches = ["x86_64"]

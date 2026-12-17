@@ -1,0 +1,10 @@
+name = "OpenTaskbar"
+repository = "https://github.com/alztrk/opentaskbar"
+category = "productivity"
+alternatives_to = [{ name = "taskbar", relation = "partial", notes = "Replaces the taskbar with a floating dock, widgets and flyouts; Windows 10 (2004+) and 11 only. The built-in taskbar is hidden while it runs and comes back when it closes. Downloads are unsigned; keep the built-in taskbar if you want the stock layout." }]
+icon = "https://raw.githubusercontent.com/alztrk/opentaskbar/HEAD/packaging/msix/Assets/StoreListingIcon300x300.png"
+gui = true
+
+[install.windows]
+type = "zip"
+asset_pattern = "OpenTaskbar-*-portable.zip"

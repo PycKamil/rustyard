@@ -1,0 +1,9 @@
+name = "Caramel"
+repository = "https://github.com/Zouhairmaj/caramel"
+icon = "https://raw.githubusercontent.com/Zouhairmaj/caramel/HEAD/web/public/caramel-icon.png"
+category = "server"
+alternatives_to = [
+  { name = "plex", relation = "partial", notes = "Serves your films and series to a web app and to Jellyfin-compatible players; Caramel has no TV or phone apps of its own, so keep Plex if you rely on its apps or its sharing features." },
+  { name = "jellyfin", relation = "partial", notes = "Speaks enough of the Jellyfin API for Jellyfin apps (and players such as Infuse) to connect, but not all of it; Caramel is much younger, with no plugins." },
+  { name = "emby", relation = "partial", notes = "Films and series only; Emby has a wider set of features and its own apps." },
+]

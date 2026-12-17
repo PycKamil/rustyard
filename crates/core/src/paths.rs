@@ -6,6 +6,7 @@
 //! | data        | `%LOCALAPPDATA%\rustyard`     | `~/Library/Application Support/rustyard` | `~/.local/share/rustyard` |
 //! | executables | `<data>\bin`                  | `~/.local/bin`                         | `~/.local/bin`         |
 //! | app bundles | –                             | `~/Applications`                       | –                      |
+//! | launchers   | `Rustyard Apps` in the Start menu | –                                  | `~/.local/share/applications` |
 //!
 //! Setting `RUSTYARD_HOME` puts everything under one directory (portable
 //! mode, and what the tests use).
@@ -25,7 +26,7 @@ pub struct Paths {
     pub downloads: PathBuf,
     /// macOS `.app` bundles.
     pub mac_apps: PathBuf,
-    /// Linux `.desktop` launcher entries.
+    /// Launcher entries: Linux `.desktop` files, Windows Start menu shortcuts.
     pub desktop_entries: PathBuf,
 }
 
@@ -52,9 +53,15 @@ impl Paths {
             staging: data.join("staging"),
             downloads: data.join("downloads"),
             mac_apps: home.join("Applications"),
-            desktop_entries: dirs::data_dir()
-                .unwrap_or_else(|| home.join(".local/share"))
-                .join("applications"),
+            desktop_entries: if cfg!(windows) {
+                dirs::config_dir()
+                    .unwrap_or_else(|| data.clone())
+                    .join(r"Microsoft\Windows\Start Menu\Programs\Rustyard Apps")
+            } else {
+                dirs::data_dir()
+                    .unwrap_or_else(|| home.join(".local/share"))
+                    .join("applications")
+            },
             bin,
             data,
             cache,

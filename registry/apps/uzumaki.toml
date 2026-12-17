@@ -1,0 +1,28 @@
+name = "Uzumaki"
+repository = "https://github.com/hanami117/uzumaki"
+icon = "https://raw.githubusercontent.com/hanami117/uzumaki/HEAD/assets/icons/hicolor/512x512/apps/io.github.hanami117.uzumaki.png"
+category = "productivity"
+alternatives_to = [
+  { name = "apple-music", relation = "partial", notes = "A desktop client for Apple Music that also plays local files. It needs an Apple Music subscription to stream, and it plays through Apple's own web player (a hidden browser window), so it is capped at 256 kbps AAC: no lossless or Dolby Atmos. Not affiliated with Apple. Keep Apple's app if you need lossless, Atmos or offline downloads." },
+  { name = "cider", relation = "partial", notes = "Another third-party Apple Music client. Uzumaki also plays local files and Subsonic servers, and can send audio to AirPlay and Chromecast speakers." },
+]
+binaries = ["uzu"]
+gui = true
+
+[packages]
+homebrew-cask = "hanami117/uzumaki/uzumaki"
+
+[install.windows]
+type = "zip"
+asset_pattern = "Uzumaki-windows-x64.zip"
+arches = ["x86_64"]
+
+[install.macos]
+type = "dmg"
+asset_pattern = "Uzumaki-macOS.dmg"
+arches = ["aarch64"]
+
+[install.linux]
+type = "appimage"
+asset_pattern = "Uzumaki-x86_64.AppImage"
+arches = ["x86_64"]

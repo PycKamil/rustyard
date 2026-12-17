@@ -7,6 +7,7 @@ use crate::paths::Paths;
 use crate::pkgmgr::Manager;
 use crate::{Result, bail};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +35,10 @@ pub struct Receipt {
     /// Old command names this app has taken over.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub replaces: Vec<crate::replace::Takeover>,
+    /// SHA-256 of each copied program in the bin directory, by file name, as
+    /// Rustyard left it. Links need none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub copies: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,6 +194,7 @@ mod tests {
                 mode: crate::replace::Mode::Retire,
                 program: "rg".into(),
             }],
+            copies: [("rg.exe".to_string(), "ab".to_string())].into(),
         };
         save(&paths, &r).unwrap();
         assert_eq!(load(&paths, "ripgrep").unwrap(), r);

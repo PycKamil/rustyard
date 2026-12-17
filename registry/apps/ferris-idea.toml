@@ -1,0 +1,14 @@
+name = "Ferris IDEA"
+repository = "https://github.com/DamienDrash/ferris-idea"
+alternatives_to = [{ name = "intellij-idea", relation = "partial", notes = "Targets IntelliJ IDEA Ultimate workflows, including Java and Kotlin development and database tools. Uses separate language servers and does not share the JetBrains plugin marketplace." }]
+category = "development"
+gui = true
+
+[install.macos]
+type = "dmg"
+asset_pattern = "FerrisIDEA-*-macos-arm64.dmg"
+arches = ["aarch64"]
+
+[install.linux]
+type = "appimage"
+asset_pattern = "ferris-idea-*-unsigned.AppImage"

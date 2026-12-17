@@ -17,7 +17,7 @@ use rustyard_core::manifest::{Manifest, Source};
 use rustyard_core::pkgmgr::Manager;
 use rustyard_core::platform::{Os, Platform};
 use rustyard_core::registry::{App, Incumbent, Index, Meta, SCHEMA, normalize};
-use rustyard_core::{github, version};
+use rustyard_core::{github, self_update, version};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -74,6 +74,9 @@ fn validate(dir: &Path) -> Result<(Vec<Manifest>, Vec<Incumbent>), Vec<String>> 
         };
         match Manifest::parse(&text, &stem) {
             Ok(m) if m.id != stem => errors.push(format!("apps/{stem}.toml: id `{}` must match the file name", m.id)),
+            Ok(m) if m.id == self_update::ID => {
+                errors.push(format!("apps/{stem}.toml: `{stem}` means Rustyard itself"))
+            }
             Ok(m) => manifests.push(m),
             Err(e) => errors.push(format!("apps/{stem}.toml: {e}")),
         }
@@ -120,6 +123,11 @@ fn validate(dir: &Path) -> Result<(Vec<Manifest>, Vec<Incumbent>), Vec<String>> 
         for c in &inc.commands {
             if !rustyard_core::manifest::is_valid_binary(c) {
                 errors.push(format!("incumbents.toml: invalid command `{c}`"));
+            }
+        }
+        for a in &inc.apps {
+            if rustyard_core::registry::normalize(a).is_empty() {
+                errors.push(format!("incumbents.toml: empty app name in `{}`", inc.id));
             }
         }
     }
@@ -336,12 +344,19 @@ fn build(dir: &Path, out: &Path) -> Result<(), Vec<String>> {
     if !errors.is_empty() {
         return Err(errors);
     }
+    let rustyard = github::latest_release(self_update::OWNER, self_update::REPO)
+        .map_err(|e| vec![format!("Rustyard's own release: {e}")])?
+        .map(|r| self_update::Release {
+            version: r.tag_name.clone(),
+            assets: r.assets(),
+        });
     apps.sort_by(|a, b| a.manifest.id.cmp(&b.manifest.id));
     let index = Index {
         schema: SCHEMA,
         generated_at: now_rfc3339(),
         apps,
         incumbents,
+        rustyard,
     };
     index.validate().map_err(|e| vec![e.to_string()])?;
     let json = serde_json::to_string(&index).map_err(|e| vec![e.to_string()])?;

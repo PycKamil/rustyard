@@ -6,7 +6,7 @@
 use crate::platform::Os;
 use crate::{Result, bail};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -219,7 +219,9 @@ impl CommandLine {
         let mut cmd = Command::new(&self.program);
         cmd.args(&self.args);
         if !interactive {
-            cmd.stdin(Stdio::null());
+            // The new console is also where its input and output go.
+            #[cfg(not(windows))]
+            cmd.stdin(std::process::Stdio::null());
             #[cfg(windows)]
             {
                 use std::os::windows::process::CommandExt;

@@ -1,0 +1,20 @@
+name = "Sayglyph"
+repository = "https://github.com/DamienDrash/sayglyph"
+alternatives_to = [{ name = "wispr-flow", relation = "partial", notes = "Covers system-wide dictation and spoken text editing with local models rather than a cloud service; setup and features differ." }]
+category = "productivity"
+gui = true
+
+[install.macos]
+type = "dmg"
+asset_pattern = "Sayglyph_*_aarch64.dmg"
+arches = ["aarch64"]
+
+[install.linux]
+type = "appimage"
+asset_pattern = "Sayglyph_*_amd64.AppImage"
+arches = ["x86_64"]
+
+[install.windows]
+type = "msi"
+asset_pattern = "Sayglyph_*_x64_en-US.msi"
+arches = ["x86_64"]

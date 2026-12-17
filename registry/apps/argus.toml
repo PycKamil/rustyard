@@ -1,0 +1,6 @@
+name = "Argus"
+repository = "https://github.com/Ray-lea/Argus"
+description = "A modern task manager for Windows."
+alternatives_to = [{ name = "task-manager", notes = "Ctrl+Shift+Esc still opens the Windows one until you turn that on in Argus (Settings, Permissions)." }]
+category = "system"
+gui = true

@@ -2,7 +2,7 @@
 
 ## Add an application
 
-1. Create `registry/apps/<id>.toml`. The file name is the application's id: lowercase letters, digits, `-`, `_`, `.`.
+1. Create `registry/apps/<id>.toml`. The file name is the application's id: lowercase letters, digits, `-`, `_`, `.`, starting with a letter or digit.
 2. Write the minimum:
 
    ```toml
@@ -36,7 +36,7 @@ CI rejects a manifest when:
 
 ### Describing alternatives honestly
 
-`alternatives_to` entries refer to ids in [`registry/incumbents.toml`](registry/incumbents.toml) (add an incumbent there if needed, with the executable names that reveal it is installed). Plain strings mean a direct replacement. Use the detailed form whenever the replacement is partial, and say what differs:
+`alternatives_to` entries refer to ids in [`registry/incumbents.toml`](registry/incumbents.toml) (add an incumbent there if needed, with the executable names, and for windowed programs the app menu names, that reveal it is installed). Plain strings mean a direct replacement. Use the detailed form whenever the replacement is partial, and say what differs:
 
 ```toml
 alternatives_to = [

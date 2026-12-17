@@ -1,0 +1,46 @@
+name: Site
+
+# Builds rustyard.store from the published registry index and puts it on
+# GitHub Pages: after every registry update, and when the site itself changes.
+on:
+  workflow_run:
+    workflows: [Registry]
+    types: [completed]
+    branches: [main]
+  push:
+    branches: [main]
+    paths: ["site/**", "crates/core/src/bin/rustyard-site.rs", ".github/workflows/site.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+
+jobs:
+  deploy:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download registry -p index.json
+          cargo run -q -p rustyard-core --bin rustyard-site -- index.json _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4

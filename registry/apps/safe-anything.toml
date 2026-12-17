@@ -1,0 +1,9 @@
+name = "safe-anything"
+repository = "https://github.com/erkamyaman/safe-anything"
+alternatives_to = [
+  { name = "semgrep", relation = "partial", notes = "A fixed set of built-in rules for code, secrets, config and locked dependencies in one binary; no custom rule language, so keep Semgrep if you write your own rules." },
+  { name = "gitleaks", relation = "partial", notes = "Scans the working tree for secrets as one part of a wider scan; it does not scan git history." },
+]
+category = "development"
+icon = "https://raw.githubusercontent.com/erkamyaman/safe-anything/HEAD/docs/assets/logo.png"
+binaries = ["safe-anything"]

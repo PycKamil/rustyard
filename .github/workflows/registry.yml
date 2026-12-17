@@ -1,7 +1,7 @@
 name: Registry
 
 # Pull requests: validate manifests and check that release assets resolve.
-# main and daily: rebuild the index and publish it as the `registry` release.
+# main, daily and after a Rustyard release: rebuild the index and publish it as the `registry` release.
 on:
   pull_request:
     paths: ["registry/**", "crates/core/**"]
@@ -10,6 +10,10 @@ on:
     paths: ["registry/**", "crates/core/**"]
   schedule:
     - cron: "17 4 * * *"
+  # The index tells installed copies about a new Rustyard.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:

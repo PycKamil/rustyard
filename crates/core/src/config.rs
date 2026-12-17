@@ -29,6 +29,9 @@ pub struct Config {
     /// Off for every application unless the user turns it on.
     #[serde(skip_serializing_if = "BTreeSet::is_empty")]
     pub auto_update: BTreeSet<String>,
+    /// The user has answered whether Rustyard should be in the Start menu.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub start_menu_answered: bool,
 }
 
 impl Default for Config {
@@ -38,6 +41,7 @@ impl Default for Config {
             registry_url: registry::DEFAULT_URL.to_string(),
             use_package_managers: true,
             auto_update: BTreeSet::new(),
+            start_menu_answered: false,
         }
     }
 }

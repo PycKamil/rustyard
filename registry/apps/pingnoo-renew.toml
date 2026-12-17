@@ -1,0 +1,16 @@
+name = "pingnoo-renew"
+icon = "https://raw.githubusercontent.com/reverseloop-dev/rust-pingnoo-renew/HEAD/docs/icon.png"
+repository = "https://github.com/reverseloop-dev/rust-pingnoo-renew"
+description = "Fork of Pingnoo rewritten in Rust: traceroute and continuous hop-by-hop ping with loss, RTT and jitter charts, gauges, and a web dashboard."
+category = "system"
+alternatives_to = [
+    "pingnoo",
+    { name = "mtr", relation = "partial", notes = "Graphical traceroute and per-hop ping analyzer with charts, gauges and a web dashboard; mtr is a terminal TUI." },
+    { name = "traceroute", relation = "partial", notes = "Continuous hop-by-hop ping and analysis in a GUI; traceroute is a one-shot terminal printout." },
+]
+gui = true
+
+[install.linux]
+type = "appimage"
+asset_pattern = "pingnoo-renew-*.AppImage"
+arches = ["x86_64"]

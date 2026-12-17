@@ -1,0 +1,5 @@
+name = "Frust"
+repository = "https://github.com/frust-rs/frust"
+alternatives_to = [{ name = "flutter", relation = "partial", notes = "Apps are written in Rust instead of Dart and target Android, iOS, desktop and the web. Frust is a pre-1.0 alpha: its APIs still break between releases and it has far fewer packages and plugins than Flutter, so keep Flutter for anything you need to ship today." }]
+category = "development"
+kind = "framework"
