@@ -55,7 +55,7 @@ fn build(index: &Path, out: &Path) -> rustyard_core::Result<usize> {
     }
     map.push_str("</urlset>\n");
     let summary = llms(&index);
-    let files: [(&str, &[u8]); 8] = [
+    let files: [(&str, &[u8]); 9] = [
         ("llms.txt", summary.as_bytes()),
         ("sitemap.xml", map.as_bytes()),
         (
@@ -67,6 +67,11 @@ fn build(index: &Path, out: &Path) -> rustyard_core::Result<usize> {
         ("site.js", include_bytes!("../../../../site/site.js")),
         ("logo.png", include_bytes!("../../../rustyard/assets/logo-256.png")),
         ("favicon.png", include_bytes!("../../../rustyard/assets/logo-64.png")),
+        // The "R" of the headline; the stylesheet fills it with orange.
+        (
+            "rust-logo.png",
+            include_bytes!("../../../rustyard/assets/rust-logo.png"),
+        ),
     ];
     for (name, bytes) in files {
         std::fs::write(out.join(name), bytes)?;
@@ -336,6 +341,7 @@ fn layout(title: &str, description: &str, path: &str, body: &str) -> String {
 <footer>
 <p>{SAFETY}</p>
 <p>No accounts, cookies or tracking. <a href="{REPO}/blob/main/CONTRIBUTING.md">Add an application</a></p>
+<p class="credit">Rust logo © Rust Foundation, <a href="https://creativecommons.org/licenses/by/4.0/">CC-BY 4.0</a>, from <a href="https://github.com/rust-lang/rust-artwork">rust-lang/rust-artwork</a>, recoloured. Rustyard is not affiliated with or endorsed by the Rust Foundation.</p>
 </footer>
 </body>
 </html>
@@ -410,7 +416,7 @@ fn home(index: &Index) -> String {
     let categories: BTreeSet<&str> = apps.iter().filter_map(|a| a.manifest.category.as_deref()).collect();
     let mut body = format!(
         r#"<section class="hero">
-<h1>There’s a Rust alternative for that.</h1>
+<h1>There’s a <span class="rust"><span class="r" aria-hidden="true"></span><span class="sr">R</span>ust</span> alternative for that.</h1>
 <form role="search" action="/" method="get">
 <label for="q">What do you want to replace?</label>
 <input id="q" name="q" type="search" placeholder="VS Code, grep, tmux, Elasticsearch…" autocomplete="off" autofocus>
@@ -446,8 +452,17 @@ fn home(index: &Index) -> String {
     )
 }
 
+/// How closely an alternative matches, as in the app: a filled dot for
+/// direct, a ring for partial, the name, and what it means.
 fn relation_badge(r: Relation) -> String {
-    format!(r#"<span class="badge">{}</span>"#, esc(r.label()))
+    let (class, meaning) = match r {
+        Relation::Direct => ("direct", "same job, same way of working."),
+        Relation::Partial => ("partial", "overlaps, but works differently."),
+    };
+    format!(
+        r#"<span class="rel {class}"><span class="mark" aria-hidden="true"></span><strong>{}</strong>: {meaning}</span>"#,
+        esc(r.label())
+    )
 }
 
 /// The file to hand someone on `platform`: something that opens with a
