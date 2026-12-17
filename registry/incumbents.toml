@@ -347,6 +347,13 @@ commands = ["mutt", "neomutt"]
 os = ["linux", "macos"]
 
 [[incumbent]]
+id = "thunderbird"
+name = "Thunderbird"
+aliases = ["Mozilla Thunderbird", "email client"]
+commands = ["thunderbird"]
+apps = ["Thunderbird"]
+
+[[incumbent]]
 id = "element"
 name = "Element"
 aliases = ["Matrix client"]
