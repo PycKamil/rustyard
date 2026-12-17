@@ -421,26 +421,23 @@ const CONTRIBUTING: &str = "https://github.com/rustyardorg/rustyard/blob/main/CO
 /// registry still lists an alternative for it.
 const FEATURED: [&str; 4] = ["vscode", "grep", "tmux", "bash"];
 
-/// The Discover headline: 36 pt bold. Its capitals are 25.7 px tall and
-/// the R inside the Rust logo is 46% of the logo's height, so the logo is
-/// 25.7 / 0.461 px for the R to match them.
+/// The Discover headline: 36 pt bold. The R inside the Rust logo runs
+/// from 25.5% to 71.7% of the logo's height, so a logo of 18.6 / 0.462 px
+/// makes it as tall as the lowercase "ust" beside it (Helvetica Neue's
+/// x-height is 18.6 px at 36 pt), which keeps the gear about as tall as the
+/// words. The website does the same.
 const HEADLINE_SIZE: f32 = 36.0;
-const HEADLINE_LOGO: f32 = 55.7;
-/// How far the words move down so their baseline meets the foot of the
-/// logo's R (72% down the logo).
-const HEADLINE_DROP: f32 = 3.0;
+const HEADLINE_LOGO: f32 = 40.3;
+/// How far the logo moves down so the R's foot (71.7% down it, 28.9 px)
+/// meets the words' baseline, 36.9 px below the top of their line.
+const HEADLINE_LOGO_TOP: f32 = 8.0;
 
 fn headline_word<'a>(s: &'a str, color: Option<iced::Color>) -> Element<'a, Message> {
     let mut t = text(s).size(HEADLINE_SIZE).font(style::BOLD);
     if let Some(c) = color {
         t = t.color(c);
     }
-    container(t)
-        .padding(iced::Padding {
-            top: HEADLINE_DROP,
-            ..iced::Padding::ZERO
-        })
-        .into()
+    t.into()
 }
 
 /// A filled block around a group of facts or settings.

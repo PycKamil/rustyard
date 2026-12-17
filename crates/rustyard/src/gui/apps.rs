@@ -279,19 +279,23 @@ impl Rustyard {
             .style(style::search);
         let mut col = column![
             Space::new().height(12),
-            // "Rust" in the logo orange, its "R" being the Rust logo. The
-            // logo is sized so the R inside it (rows 130 to 366 of the
-            // 512 px artwork) is as tall as a capital, and every word is
-            // pushed down so the R's foot sits on the text baseline.
+            // "Rust" in the logo orange, its "R" being the Rust logo, as
+            // tall as "ust" and on the same baseline (see HEADLINE_LOGO).
             row![
                 headline_word("There’s a", None),
                 row![
-                    img::Image::new(RUST_LOGO.clone())
-                        .width(HEADLINE_LOGO)
-                        .height(HEADLINE_LOGO),
+                    container(
+                        img::Image::new(RUST_LOGO.clone())
+                            .width(HEADLINE_LOGO)
+                            .height(HEADLINE_LOGO)
+                    )
+                    .padding(iced::Padding {
+                        top: HEADLINE_LOGO_TOP,
+                        ..iced::Padding::ZERO
+                    }),
                     headline_word("ust", Some(iced::color!(0xfd5501))),
                 ]
-                .spacing(0),
+                .spacing(1),
                 headline_word("alternative for that.", None),
             ]
             .spacing(11)
