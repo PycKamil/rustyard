@@ -67,10 +67,11 @@ fn build(index: &Path, out: &Path) -> rustyard_core::Result<usize> {
         ("site.js", include_bytes!("../../../../site/site.js")),
         ("logo.png", include_bytes!("../../../rustyard/assets/logo-256.png")),
         ("favicon.png", include_bytes!("../../../rustyard/assets/logo-64.png")),
-        // The "R" of the headline; the stylesheet fills it with orange.
+        // The "R" of the headline, as the official vector so it stays sharp
+        // at any size; the stylesheet fills it with orange.
         (
-            "rust-logo.png",
-            include_bytes!("../../../rustyard/assets/rust-logo.png"),
+            "rust-logo.svg",
+            include_bytes!("../../../rustyard/assets/rust-logo.svg"),
         ),
     ];
     for (name, bytes) in files {

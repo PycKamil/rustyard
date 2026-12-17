@@ -46,14 +46,20 @@ h2 { font-size: 18px; font-weight: 600; margin: 40px 0 12px; }
 .back { margin: 0 0 24px; font-size: 14px; }
 .back a { color: var(--muted); }
 
-/* "Rust" in the headline: the Rust logo, filled orange, is its R. The logo
-   is sized so the R inside it (46% of its height) is as tall as a capital,
-   and lowered so the R's foot (72% down) sits on the baseline. */
+/* "Rust" in the headline: the Rust logo, filled orange, is its R. In the
+   logo the R runs from 25.5% to 71.7% of its height. A logo of
+   0.517em / 0.462 = 1.12em makes the R as tall as the lowercase "ust"
+   beside it (Helvetica Neue's x-height is 0.517em), which keeps the gear
+   about as tall as the words. The R's foot is then 0.317em above the
+   logo's bottom. The -0.3em margins keep the line from growing; an inline
+   block aligns its bottom margin edge, which they lift by 0.3em, so it is
+   lowered by 0.317 - 0.3 = 0.017em to set the R's foot on the baseline. */
 .rust { color: var(--primary); white-space: nowrap; }
 .rust .r {
-  display: inline-block; width: 1.55em; height: 1.55em; vertical-align: -0.44em;
-  margin: -0.3em 0.01em -0.3em -0.04em;
-  background: var(--primary); -webkit-mask: url("/rust-logo.png") center / contain no-repeat; mask: url("/rust-logo.png") center / contain no-repeat;
+  display: inline-block; width: 1.12em; height: 1.12em; vertical-align: -0.017em;
+  margin: -0.3em 0.02em -0.3em -0.03em;
+  background: var(--primary);
+  -webkit-mask: url("/rust-logo.svg") center / contain no-repeat; mask: url("/rust-logo.svg") center / contain no-repeat;
 }
 
 /* Search */
