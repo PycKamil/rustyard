@@ -2,12 +2,15 @@ name: Registry
 
 # Pull requests: validate manifests and check that release assets resolve.
 # main, daily and after a Rustyard release: rebuild the index and publish it as the `registry` release.
+# The website generator lives in crates/core but builds nothing here, and
+# every run makes several GitHub API calls per app; leave it to the Site
+# workflow so site changes do not use up the hourly API limit.
 on:
   pull_request:
-    paths: ["registry/**", "crates/core/**"]
+    paths: ["registry/**", "crates/core/**", "!crates/core/src/bin/rustyard-site.rs"]
   push:
     branches: [main]
-    paths: ["registry/**", "crates/core/**"]
+    paths: ["registry/**", "crates/core/**", "!crates/core/src/bin/rustyard-site.rs"]
   schedule:
     - cron: "17 4 * * *"
   # The index tells installed copies about a new Rustyard.
