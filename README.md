@@ -168,7 +168,7 @@ cargo test --workspace
 
 Linux needs `libxkbcommon-dev` and `libwayland-dev` to build the GUI.
 
-To build the macOS app bundle (universal, ad-hoc signed, zipped):
+To build the macOS app bundle (universal, zipped):
 
 ```
 rustup target add aarch64-apple-darwin x86_64-apple-darwin
@@ -176,6 +176,8 @@ cargo build --release -p rustyard --target aarch64-apple-darwin
 cargo build --release -p rustyard --target x86_64-apple-darwin
 scripts/macos-app.sh v0.3.1 target/aarch64-apple-darwin/release/rustyard target/x86_64-apple-darwin/release/rustyard dist
 ```
+
+The bundle is ad-hoc signed unless `MACOS_SIGN_IDENTITY` names a Developer ID Application identity in your keychain. With it, the script also notarizes and staples the app when it has credentials: `NOTARY_PROFILE` (saved with `xcrun notarytool store-credentials`), or an App Store Connect API key in `NOTARY_KEY_PATH`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID`. The Release workflow takes these from the `MACOS_CERTIFICATE_P12` (base64), `MACOS_CERTIFICATE_PASSWORD`, `APPLE_API_KEY_P8`, `APPLE_API_KEY_ID` and `APPLE_API_ISSUER_ID` secrets, and ad-hoc signs when they are missing.
 
 Pushing a `v*` tag runs the Release workflow, which builds every platform, attaches `Rustyard-<tag>-macos-universal.zip` to the release, and updates the cask in [rustyardorg/homebrew-tap](https://github.com/rustyardorg/homebrew-tap).
 

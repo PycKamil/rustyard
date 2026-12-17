@@ -51,6 +51,50 @@ jobs:
             if command -v sha256sum >/dev/null; then sha256sum "$asset" > "$asset.sha256"; else shasum -a 256 "$asset" > "$asset.sha256"; fi
             cd ..
           done
+      # Developer ID certificate and App Store Connect API key, from secrets.
+      # Without them the app is ad-hoc signed and not notarized, as in forks.
+      - name: macOS signing keychain
+        if: runner.os == 'macOS'
+        env:
+          CERTIFICATE_P12: ${{ secrets.MACOS_CERTIFICATE_P12 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          if [ -z "$CERTIFICATE_P12" ]; then
+            echo "::warning::No MACOS_CERTIFICATE_P12 secret: the app is ad-hoc signed and not notarized."
+            exit 0
+          fi
+          keychain=$RUNNER_TEMP/signing.keychain-db
+          password=$(openssl rand -hex 24)
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          echo "$CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" \
+            -P "$CERTIFICATE_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          rm "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          identity=$(security find-identity -v -p codesigning "$keychain" \
+            | awk '/"Developer ID Application: / { print $2; exit }')
+          if [ -z "$identity" ]; then
+            echo "::error::MACOS_CERTIFICATE_P12 holds no Developer ID Application identity."
+            exit 1
+          fi
+          echo "MACOS_SIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+          echo "MACOS_KEYCHAIN=$keychain" >> "$GITHUB_ENV"
+          if [ -n "$API_KEY_P8" ]; then
+            printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/notary.p8"
+            {
+              echo "NOTARY_KEY_PATH=$RUNNER_TEMP/notary.p8"
+              echo "NOTARY_KEY_ID=$API_KEY_ID"
+              echo "NOTARY_ISSUER_ID=$API_ISSUER_ID"
+            } >> "$GITHUB_ENV"
+          else
+            echo "::warning::No APPLE_API_KEY_P8 secret: the app is signed but not notarized."
+          fi
       - name: macOS app bundle (universal)
         if: runner.os == 'macOS'
         run: |
@@ -58,6 +102,11 @@ jobs:
             target/aarch64-apple-darwin/release/rustyard \
             target/x86_64-apple-darwin/release/rustyard \
             dist
+      - name: Remove the signing keychain
+        if: always() && runner.os == 'macOS' && env.MACOS_KEYCHAIN != ''
+        run: |
+          security delete-keychain "$MACOS_KEYCHAIN"
+          rm -f "$RUNNER_TEMP/notary.p8"
       - uses: actions/attest-build-provenance@v2
         with:
           subject-path: dist/*.${{ matrix.archive }}
