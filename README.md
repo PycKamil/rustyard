@@ -200,3 +200,5 @@ These are honest gaps, not hidden ones:
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+The Rust logo in `crates/rustyard/assets/rust-logo.png` is © the Rust Foundation, from [rust-lang/rust-artwork](https://github.com/rust-lang/rust-artwork), under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). It is the project's artwork converted to a 128 px PNG; the app fills it with its orange accent and shows it as the "R" of "Rust" on Discover. Rustyard is an independent project, not affiliated with or endorsed by the Rust Foundation. See the [Rust trademark policy](https://rustfoundation.org/policy/rust-trademark-policy/).

@@ -7,10 +7,10 @@ mod smooth;
 mod style;
 
 use iced::widget::{
-    Column, Space, button, checkbox, column, container, image as img, mouse_area, opaque, radio, rich_text, row, rule,
+    Column, Space, button, checkbox, column, container, image as img, mouse_area, opaque, radio, rich_text, row,
     scrollable, span, stack, text, text_input,
 };
-use iced::{Alignment, Element, Font, Length, Task, Theme, mouse, theme::Mode};
+use iced::{Alignment, Element, Length, Task, Theme, mouse, theme::Mode};
 use rustyard_core::config::{Config, ThemeChoice};
 use rustyard_core::install::{self, Action, Host, Plan};
 use rustyard_core::manifest::{Kind, Relation};
@@ -24,10 +24,13 @@ use std::collections::{BTreeSet, HashMap};
 use style::Tone;
 
 const FILL: Length = Length::Fill;
+/// Width of the navigation sidebar.
+const SIDEBAR: f32 = 232.0;
 
 pub fn run() -> Result<(), String> {
     iced::application(Rustyard::boot, Rustyard::update, Rustyard::view)
         .title(|_: &Rustyard| "Rustyard".to_string())
+        .default_font(style::UI)
         .theme(Rustyard::theme)
         .subscription(|_: &Rustyard| {
             iced::Subscription::batch([
@@ -241,6 +244,14 @@ fn open_url(url: &str) -> bool {
     }
 }
 
+/// "up to date" → "Up to date".
+fn capitalize(s: &str) -> String {
+    let mut c = s.chars();
+    c.next()
+        .map(|f| f.to_uppercase().chain(c).collect())
+        .unwrap_or_default()
+}
+
 fn short_number(n: u64) -> String {
     if n >= 1000 {
         format!("{:.1}k", n as f64 / 1000.0)
@@ -261,11 +272,60 @@ fn faint<'a>(s: impl text::IntoFragment<'a>) -> text::Text<'a> {
     })
 }
 
+/// A status word in its colour, without a pill around it.
 fn badge<'a>(label: impl text::IntoFragment<'a>, tone: Tone) -> Element<'a, Message> {
-    container(text(label).size(11))
-        .padding([2, 7])
-        .style(style::badge(tone))
+    text(label)
+        .size(12)
+        .font(style::SEMIBOLD)
+        .style(move |t: &Theme| text::Style {
+            color: Some(style::tone(t, tone)),
+        })
         .into()
+}
+
+/// How closely an alternative matches what it replaces: a mark, the name,
+/// and what it means. `stacked` puts the meaning on its own line, for cards.
+fn relation<'a>(rel: Relation, stacked: bool) -> Element<'a, Message> {
+    let direct = rel == Relation::Direct;
+    let meaning = if direct {
+        "Same job, same way of working"
+    } else {
+        "Overlaps, but works differently"
+    };
+    if stacked {
+        column![relation_tag(rel), faint(meaning).size(12)].spacing(3).into()
+    } else {
+        row![relation_tag(rel), faint(meaning).size(12)]
+            .spacing(7)
+            .align_y(Alignment::Center)
+            .into()
+    }
+}
+
+/// The relation's mark and name alone, for lists where the meaning is
+/// explained once above.
+fn relation_tag<'a>(rel: Relation) -> Element<'a, Message> {
+    let direct = rel == Relation::Direct;
+    let name = if direct {
+        "Direct replacement"
+    } else {
+        "Partial alternative"
+    };
+    row![
+        container(Space::new())
+            .width(8)
+            .height(8)
+            .style(style::relation_dot(direct)),
+        text(name)
+            .size(12)
+            .font(style::SEMIBOLD)
+            .style(move |t: &Theme| text::Style {
+                color: Some(style::relation(t, direct)),
+            }),
+    ]
+    .spacing(7)
+    .align_y(Alignment::Center)
+    .into()
 }
 
 fn monogram<'a>(name: &str, size: f32) -> Element<'a, Message> {
@@ -283,19 +343,40 @@ fn monogram<'a>(name: &str, size: f32) -> Element<'a, Message> {
         .into()
 }
 
-/// Small uppercase label above a group, as in "POPULAR SWAPS".
+/// The title of a group on a page, as in "Popular swaps".
 fn label<'a>(s: &str) -> text::Text<'a> {
-    faint(s.to_uppercase()).size(12).font(style::SEMIBOLD)
+    text(s.to_string()).size(15).font(style::SEMIBOLD)
+}
+
+fn decode(png: &[u8]) -> img::Handle {
+    let rgba = image::load_from_memory(png).map(|i| i.to_rgba8()).unwrap_or_default();
+    let (w, h) = rgba.dimensions();
+    img::Handle::from_rgba(w, h, rgba.into_raw())
 }
 
 /// The Rustyard mark (pixel gear over a container), decoded once.
-static LOGO: std::sync::LazyLock<img::Handle> = std::sync::LazyLock::new(|| {
-    let rgba = image::load_from_memory(include_bytes!("../../assets/logo-256.png"))
+static LOGO: std::sync::LazyLock<img::Handle> =
+    std::sync::LazyLock::new(|| decode(include_bytes!("../../assets/logo-256.png")));
+
+/// The Rust logo from rust-lang/rust-artwork (CC-BY 4.0), filled with the
+/// accent colour: its shape and alpha are kept, every pixel takes the tint.
+fn rust_logo(tint: iced::Color) -> img::Handle {
+    let mut rgba = image::load_from_memory(include_bytes!("../../assets/rust-logo.png"))
         .map(|i| i.to_rgba8())
         .unwrap_or_default();
+    let [r, g, b, _] = tint.into_rgba8();
+    for px in rgba.pixels_mut() {
+        px.0 = [r, g, b, px.0[3]];
+    }
     let (w, h) = rgba.dimensions();
     img::Handle::from_rgba(w, h, rgba.into_raw())
-});
+}
+
+/// In the logo orange in both themes: it is a mark, not text, and the
+/// darker text shade turns it brown on white. The asset is rendered at
+/// 96 px from the official SVG, close to its 2x size on screen, so it stays
+/// sharp instead of being shrunk from a large image.
+static RUST_LOGO: std::sync::LazyLock<img::Handle> = std::sync::LazyLock::new(|| rust_logo(iced::color!(0xfd5501)));
 
 fn logo<'a>(size: f32) -> Element<'a, Message> {
     img::Image::new(LOGO.clone()).width(size).height(size).into()
@@ -308,9 +389,52 @@ const CONTRIBUTING: &str = "https://github.com/rustyardorg/rustyard/blob/main/CO
 /// registry still lists an alternative for it.
 const FEATURED: [&str; 4] = ["vscode", "grep", "tmux", "bash"];
 
+/// The Discover headline: 36 pt bold. Its capitals are 25.7 px tall and
+/// the R inside the Rust logo is 46% of the logo's height, so the logo is
+/// 25.7 / 0.461 px for the R to match them.
+const HEADLINE_SIZE: f32 = 36.0;
+const HEADLINE_LOGO: f32 = 55.7;
+/// How far the words move down so their baseline meets the foot of the
+/// logo's R (72% down the logo).
+const HEADLINE_DROP: f32 = 3.0;
+
+fn headline_word<'a>(s: &'a str, color: Option<iced::Color>) -> Element<'a, Message> {
+    let mut t = text(s).size(HEADLINE_SIZE).font(style::BOLD);
+    if let Some(c) = color {
+        t = t.color(c);
+    }
+    container(t)
+        .padding(iced::Padding {
+            top: HEADLINE_DROP,
+            ..iced::Padding::ZERO
+        })
+        .into()
+}
+
+/// A filled block around a group of facts or settings.
+fn panel<'a>(content: impl Into<Element<'a, Message>>) -> Element<'a, Message> {
+    container(content)
+        .padding([16, 18])
+        .width(FILL)
+        .style(style::card)
+        .into()
+}
+
+/// Rows in one filled block, split by hairlines, as in a settings list.
+fn group<'a>(rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
+    let mut col = column![];
+    for (i, r) in rows.into_iter().enumerate() {
+        if i > 0 {
+            col = col.push(container(Space::new()).width(FILL).height(1).style(style::divider));
+        }
+        col = col.push(container(r).padding([12, 0]).width(FILL));
+    }
+    container(col).padding([4, 18]).width(FILL).style(style::card).into()
+}
+
 fn heading<'a>(title: &'a str, subtitle: &'a str) -> Element<'a, Message> {
-    column![text(title).size(30).font(style::BOLD), muted(subtitle).size(14)]
-        .spacing(4)
+    column![text(title).size(28).font(style::BOLD), muted(subtitle).size(14)]
+        .spacing(6)
         .into()
 }
 
@@ -918,6 +1042,18 @@ impl Rustyard {
         let body = row![self.sidebar(), divider, column![chrome::strip(true), main]];
 
         let mut layers = stack![body].width(FILL).height(FILL);
+        if let Some(bar) = self.oxidize_bar() {
+            // Centred over the content column, clear of the sidebar.
+            layers = layers.push(row![
+                Space::new().width(SIDEBAR + 1.0),
+                container(opaque(bar))
+                    .width(FILL)
+                    .height(FILL)
+                    .align_x(Alignment::Center)
+                    .align_y(Alignment::End)
+                    .padding(20),
+            ]);
+        }
         if let Some((msg, error)) = &self.notice {
             let toast = container(
                 row![
@@ -931,7 +1067,7 @@ impl Rustyard {
             )
             .padding([12, 16])
             .max_width(640)
-            .style(style::badge(if *error { Tone::Danger } else { Tone::Patina }));
+            .style(style::tint(if *error { Tone::Danger } else { Tone::Patina }));
             let toast = container(container(toast).style(style::panel))
                 .width(FILL)
                 .height(FILL)
@@ -961,19 +1097,33 @@ impl Rustyard {
         let updates = self.updates().len();
         let nav = |label: &'static str, page: Page, extra: Option<Element<'static, Message>>| {
             let active = self.page == page && self.detail.is_none();
+            // A short orange mark beside the current page; a gap of the
+            // same width keeps the labels aligned on the others.
+            let mark: Element<'static, Message> = if active {
+                container(Space::new()).width(3).height(14).style(style::marker).into()
+            } else {
+                Space::new().width(3).into()
+            };
             let mut r = row![
+                mark,
                 text(label)
                     .size(14)
-                    .font(if active { style::SEMIBOLD } else { Font::DEFAULT })
+                    .font(if active { style::SEMIBOLD } else { style::UI })
                     .width(FILL)
             ]
+            .spacing(10)
             .align_y(Alignment::Center);
             if let Some(e) = extra {
                 r = r.push(e);
             }
             button(r)
                 .width(FILL)
-                .padding([10, 12])
+                .padding(iced::Padding {
+                    top: 8.0,
+                    right: 10.0,
+                    bottom: 8.0,
+                    left: 6.0,
+                })
                 .style(style::nav(active))
                 .on_press(Message::Nav(page))
         };
@@ -984,16 +1134,9 @@ impl Rustyard {
                 .style(style::count)
                 .into()
         });
-        let brand = row![
-            logo(34.0),
-            column![
-                text("rustyard").size(20).font(style::BOLD),
-                faint("THE RUST APP STORE").size(10)
-            ]
-            .spacing(0),
-        ]
-        .spacing(12)
-        .align_y(Alignment::Center);
+        let brand = row![logo(32.0), text("rustyard").size(19).font(style::BOLD)]
+            .spacing(10)
+            .align_y(Alignment::Center);
         let items = container(
             column![
                 container(brand).padding([0, 6]),
@@ -1004,39 +1147,34 @@ impl Rustyard {
                 nav("Oxidize", Page::Oxidize, None),
                 nav("Settings", Page::Settings, None),
                 Space::new().height(FILL),
+                // A quiet card: the filled orange is kept for the action on
+                // the page itself.
                 button(
                     column![
-                        text("Oxidize your app?").size(13).font(style::SEMIBOLD),
-                        text("Port it to Rust and list it here →").size(11),
+                        text("Oxidize your app").size(13).font(style::SEMIBOLD),
+                        muted("Port it to Rust and list it here").size(12),
                     ]
-                    .spacing(2)
+                    .spacing(3)
                 )
                 .width(FILL)
-                .padding([10, 12])
-                .style(style::primary)
+                .padding([12, 12])
+                .style(style::promo(self.page == Page::Port && self.detail.is_none()))
                 .on_press(Message::Nav(Page::Port)),
-                Space::new().height(12),
-                container(
-                    column![
-                        faint(format!("{} apps", self.index.apps.len())).size(11),
-                        faint(format!("Registry {}", self.sync_status)).size(11),
-                        faint(self.host.platform.to_string()).size(11),
-                    ]
-                    .spacing(2)
-                )
-                .padding([0, 6]),
+                Space::new().height(14),
+                container(faint(format!("{} apps · {}", self.index.apps.len(), self.sync_status)).size(11))
+                    .padding([0, 6]),
             ]
             .spacing(2),
         )
         .padding(iced::Padding {
-            top: 0.0,
-            right: 18.0,
-            bottom: 22.0,
-            left: 18.0,
+            top: 14.0,
+            right: 14.0,
+            bottom: 20.0,
+            left: 14.0,
         })
         .height(FILL);
         container(column![chrome::strip(false), items])
-            .width(232)
+            .width(SIDEBAR)
             .height(FILL)
             .style(style::sidebar)
             .into()
@@ -1071,9 +1209,9 @@ impl Rustyard {
                 .size(12)
                 .into();
         }
-        button(text("Install").size(14).font(style::SEMIBOLD))
-            .padding([9, 20])
-            .style(style::outline)
+        button(text("Install").size(13).font(style::SEMIBOLD))
+            .padding([6, 16])
+            .style(style::secondary)
             .on_press(Message::Install(vec![id], Intent::Copy))
             .into()
     }
@@ -1105,8 +1243,8 @@ impl Rustyard {
                 .first()
                 .map(|a| (self.index.incumbent_name(a.name()).to_string(), a.relation()))
         });
-        let mut title = row![text(app.manifest.name.clone()).size(16).font(style::BOLD)]
-            .spacing(10)
+        let mut title = row![text(app.manifest.name.clone()).size(15).font(style::BOLD)]
+            .spacing(8)
             .align_y(Alignment::Center);
         if let Some((name, rel)) = replaces {
             title = title.push(
@@ -1127,48 +1265,30 @@ impl Rustyard {
         if desc.chars().count() > 140 {
             desc = desc.chars().take(139).collect::<String>() + "…";
         }
-        let meta = self.platforms(app);
-        let info = mouse_area(
-            row![
-                self.tile(app.id(), &app.manifest.name, 44.0),
-                column![title, muted(desc).size(13), meta].spacing(4).width(FILL)
-            ]
-            .spacing(16)
-            .align_y(Alignment::Center),
-        )
-        .interaction(mouse::Interaction::Pointer)
-        .on_press(Message::Open(app.id().to_string()));
-        let version = faint(
-            app.meta
-                .latest_version
-                .as_deref()
-                .map(version::display)
-                .unwrap_or("")
-                .to_string(),
-        )
-        .size(12)
-        .font(Font::MONOSPACE);
-        let stats = column![self.stars(app.meta.stars), version]
-            .spacing(3)
-            .align_x(Alignment::End);
-        container(
-            row![info, stats, self.action(app)]
-                .spacing(18)
+        // A quiet list row: name, what it replaces, one line of description
+        // and the star count. Platforms and versions live on the app's page.
+        let info = row![
+            self.tile(app.id(), &app.manifest.name, 40.0),
+            column![title, muted(desc).size(13)].spacing(3).width(FILL)
+        ]
+        .spacing(14)
+        .align_y(Alignment::Center);
+        // The whole row opens the app; the action button inside takes its
+        // own clicks first.
+        button(
+            row![info, self.stars(app.meta.stars), self.action(app)]
+                .spacing(20)
                 .align_y(Alignment::Center),
         )
-        .padding([14, 16])
+        .padding([10, 12])
         .width(FILL)
-        .style(style::card)
+        .style(style::row)
+        .on_press(Message::Open(app.id().to_string()))
         .into()
     }
 
     fn stars<'a>(&self, n: u64) -> Element<'a, Message> {
-        rich_text![
-            span::<(), _>("★ ").color(style::accent(&self.theme())),
-            span(short_number(n)).font(style::SEMIBOLD)
-        ]
-        .size(14)
-        .into()
+        faint(format!("★ {}", short_number(n))).size(12).into()
     }
 
     /// Software found on this computer that has a Rust alternative, each
@@ -1205,23 +1325,32 @@ impl Rustyard {
             .into_iter()
             .collect();
         let n = todo.len();
+        // Sidebar and page padding take about 320 px; each card wants 240.
+        let cols = (((self.width - 320.0).min(1000.0) / 240.0) as usize).clamp(1, 4);
+        // Two rows here; the full list is on Oxidize.
+        let shown = (cols * 2).min(entries.len());
         let mut head = row![
             column![
                 label("On this computer"),
-                muted(format!(
-                    "{} tools you use have a Rust alternative. Replace makes the old name open it; you can undo that.",
-                    entries.len()
-                ))
-                .size(13)
+                muted(format!("{} tools you use have a Rust alternative.", entries.len())).size(13)
             ]
             .spacing(4)
             .width(FILL)
         ]
+        .spacing(8)
         .align_y(Alignment::Center);
+        if entries.len() > shown {
+            head = head.push(
+                button(text(format!("See all {}", entries.len())).size(13))
+                    .padding([7, 14])
+                    .style(style::secondary)
+                    .on_press(Message::Nav(Page::Oxidize)),
+            );
+        }
         if n > 0 {
             head = head.push(
-                button(text(format!("Replace all ({n})")).size(14).font(style::SEMIBOLD))
-                    .padding([10, 18])
+                button(text(format!("Replace all ({n})")).size(13).font(style::SEMIBOLD))
+                    .padding([7, 16])
                     .style(style::primary)
                     .on_press(Message::Install(todo, Intent::Replace)),
             );
@@ -1235,46 +1364,42 @@ impl Rustyard {
             } else if !self.replaceable(app) {
                 badge("Installed", Tone::Patina)
             } else {
-                button(text("Replace").size(11).font(style::SEMIBOLD))
-                    .padding([4, 10])
-                    .style(style::primary)
+                // Soft, not orange: a filled button on every card drowns
+                // out "Replace all", the one primary action of this section.
+                button(text("Replace").size(12).font(style::SEMIBOLD))
+                    .padding([5, 10])
+                    .style(style::secondary)
                     .on_press(Message::Install(vec![id.clone()], Intent::Replace))
                     .into()
             };
             // The whole card opens the app; the control sits top-right.
             let head = row![
-                self.tile(app.id(), &app.manifest.name, 34.0),
+                self.tile(app.id(), &app.manifest.name, 36.0),
                 column![
                     rich_text![span::<(), _>(inc.to_string()).strikethrough(true)]
-                        .size(11)
+                        .size(12)
                         .style(|t: &Theme| text::Style {
                             color: Some(style::faint(t)),
                         }),
-                    text(app.manifest.name.clone()).size(16).font(style::BOLD),
+                    text(app.manifest.name.clone()).size(15).font(style::BOLD),
                 ]
-                .spacing(1)
+                .spacing(2)
                 .width(FILL),
                 control,
             ]
             .spacing(10)
             .align_y(Alignment::Center);
             // The relation runs under the logo, across the card's full width.
-            let body = column![
-                head,
-                text(rel.label()).size(11).style(|t: &Theme| text::Style {
-                    color: Some(t.palette().success),
-                }),
-            ]
-            .spacing(8);
-            mouse_area(container(body).padding([12, 12]).width(FILL).style(style::card))
-                .interaction(mouse::Interaction::Pointer)
+            let body = column![head, relation(*rel, true),].spacing(12);
+            button(body)
+                .padding(14)
+                .width(FILL)
+                .style(style::swap)
                 .on_press(Message::Open(id))
                 .into()
         };
         let mut grid = column![].spacing(10);
-        // Sidebar and page padding take about 320 px; each card wants 240.
-        let cols = (((self.width - 320.0).min(1000.0) / 240.0) as usize).clamp(1, 4);
-        for chunk in entries.chunks(cols) {
+        for chunk in entries[..shown].chunks(cols) {
             let mut r = row![].spacing(10);
             for e in chunk {
                 r = r.push(card(e));
@@ -1284,7 +1409,7 @@ impl Rustyard {
             }
             grid = grid.push(r);
         }
-        Some(column![head, grid].spacing(12).into())
+        Some(column![head, grid].spacing(16).into())
     }
 
     /// Featured swaps: what people replace most, each a shortcut to the
@@ -1303,15 +1428,13 @@ impl Rustyard {
                         color: Some(style::faint(t)),
                     }),
                 text(app.manifest.name.clone()).size(20).font(style::BOLD),
-                text(rel.label()).size(12).style(|t: &Theme| text::Style {
-                    color: Some(t.palette().success),
-                }),
+                relation(rel, true),
             ]
             .spacing(6);
             r = r.push(
                 button(card)
                     .width(FILL)
-                    .padding(16)
+                    .padding(18)
                     .style(style::swap)
                     .on_press(Message::Open(app.id().to_string())),
             );
@@ -1321,20 +1444,37 @@ impl Rustyard {
 
     fn discover(&self) -> Element<'_, Message> {
         let hits = search::search(&self.index, &self.query, Some(self.host.platform.os));
-        let search_box = text_input("VS Code, grep, tmux, Elasticsearch…", &self.query)
+        let search_box = text_input("Search for software you use: VS Code, grep, tmux…", &self.query)
             .on_input(Message::Query)
-            .padding([15, 18])
-            .size(17)
+            .padding([14, 18])
+            .size(16)
             .style(style::search);
         let mut col = column![
-            text("There’s a Rust alternative for that.").size(40).font(style::BOLD),
-            Space::new().height(8),
-            muted("What do you want to replace?").size(14),
+            Space::new().height(12),
+            // "Rust" in the logo orange, its "R" being the Rust logo. The
+            // logo is sized so the R inside it (rows 130 to 366 of the
+            // 512 px artwork) is as tall as a capital, and every word is
+            // pushed down so the R's foot sits on the text baseline.
+            row![
+                headline_word("There’s a", None),
+                row![
+                    img::Image::new(RUST_LOGO.clone())
+                        .width(HEADLINE_LOGO)
+                        .height(HEADLINE_LOGO),
+                    headline_word("ust", Some(iced::color!(0xfd5501))),
+                ]
+                .spacing(0),
+                headline_word("alternative for that.", None),
+            ]
+            .spacing(11)
+            .align_y(Alignment::Start)
+            .wrap(),
+            Space::new().height(10),
             search_box,
         ]
         .spacing(10);
         if self.query.is_empty() {
-            col = col.push(Space::new().height(16));
+            col = col.push(Space::new().height(24));
             col = match self.local_swaps() {
                 Some(local) => col.push(local),
                 None => col.push(label("Popular swaps")).push(self.swaps()),
@@ -1352,16 +1492,16 @@ impl Rustyard {
         } else {
             label(&format!("{count} results for “{}”", self.query))
         };
-        col = col.push(Space::new().height(16)).push(header);
+        col = col.push(Space::new().height(24)).push(header);
         let cards =
-            Column::with_children(hits.into_iter().take(self.shown).map(|h| self.card(h.app, h.replaces))).spacing(10);
+            Column::with_children(hits.into_iter().take(self.shown).map(|h| self.card(h.app, h.replaces))).spacing(2);
         col = col.push(cards);
         if count > self.shown {
             col = col.push(
                 container(
                     button(text(format!("Show all {count}")).size(13))
-                        .padding([9, 20])
-                        .style(style::outline)
+                        .padding([7, 16])
+                        .style(style::secondary)
                         .on_press(Message::More),
                 )
                 .center_x(FILL)
@@ -1402,7 +1542,7 @@ impl Rustyard {
         actions = actions.push(if offer && receipt.is_none() {
             button(text("Install copy").size(14).font(style::SEMIBOLD))
                 .padding([9, 20])
-                .style(style::outline)
+                .style(style::secondary)
                 .on_press(Message::Install(vec![id.into()], Intent::Copy))
                 .into()
         } else {
@@ -1443,6 +1583,7 @@ impl Rustyard {
 
         let mut kind_row = row![badge(app.manifest.kind.label(), Tone::Neutral)].spacing(6);
         if let Some(c) = &app.manifest.category {
+            kind_row = kind_row.push(faint("·").size(12));
             kind_row = kind_row.push(badge(c.clone(), Tone::Neutral));
         }
         if app.meta.archived {
@@ -1494,24 +1635,19 @@ impl Rustyard {
         .spacing(6);
         let platforms = column![faint("Platforms").size(12), self.platforms(app)].spacing(6);
 
-        let mut replaces = column![text("Replaces").size(16).font(style::SEMIBOLD)].spacing(8);
+        let mut replaces = column![label("Replaces")].spacing(10);
         if app.manifest.alternatives_to.is_empty() {
             replaces = replaces.push(muted("No mapping listed.").size(13));
         }
         for alt in &app.manifest.alternatives_to {
-            let tone = if alt.relation() == Relation::Direct {
-                Tone::Patina
-            } else {
-                Tone::Accent
-            };
             let mut c = column![
                 row![
                     text(self.index.incumbent_name(alt.name()).to_string())
                         .size(14)
                         .font(style::SEMIBOLD),
-                    badge(alt.relation().label(), tone)
+                    relation(alt.relation(), false)
                 ]
-                .spacing(8)
+                .spacing(12)
                 .align_y(Alignment::Center)
             ]
             .spacing(3);
@@ -1526,13 +1662,11 @@ impl Rustyard {
             header,
             actions,
             receipt.filter(|r| !r.replaces.is_empty()).map(|r| self.replaced(r)),
-            rule::horizontal(1),
-            row![facts.width(FILL), platforms.width(FILL)].spacing(24),
-            rule::horizontal(1),
-            replaces,
-            rule::horizontal(1),
+            Space::new().height(4),
+            panel(row![facts.width(FILL), platforms.width(FILL)].spacing(24)),
+            panel(replaces),
         ]
-        .spacing(18);
+        .spacing(16);
 
         let tech_toggle = button(
             text(if self.show_tech {
@@ -1557,7 +1691,7 @@ impl Rustyard {
     }
 
     fn technical<'a>(&'a self, app: &'a App, receipt: Option<&'a Receipt>) -> Element<'a, Message> {
-        let mono = |s: String| text(s).size(12).font(Font::MONOSPACE);
+        let mono = |s: String| text(s).size(12).font(style::MONO);
         let mut c = column![].spacing(4);
         match self.plans.get(app.id()) {
             None => c = c.push(muted("Working out how to install on this computer…").size(12)),
@@ -1605,7 +1739,7 @@ impl Rustyard {
                 Column::with_children(
                     lines
                         .iter()
-                        .map(|l| text(l.to_string()).size(12).font(Font::MONOSPACE).into()),
+                        .map(|l| text(l.to_string()).size(12).font(style::MONO).into()),
                 )
                 .spacing(2),
             )
@@ -1618,7 +1752,7 @@ impl Rustyard {
             row![
                 container(text(n.to_string()).size(12).font(style::SEMIBOLD))
                     .padding([2, 8])
-                    .style(style::count),
+                    .style(style::tile),
                 column![text(title).size(15).font(style::BOLD), muted(body).size(13)]
                     .spacing(3)
                     .width(FILL),
@@ -1628,7 +1762,7 @@ impl Rustyard {
         let link = |label: &'static str, url: &'static str| {
             button(text(label).size(13))
                 .padding([6, 14])
-                .style(style::outline)
+                .style(style::secondary)
                 .on_press(Message::Url(url.into()))
         };
         column![
@@ -1707,7 +1841,7 @@ impl Rustyard {
                 )
                 .into();
         }
-        let mut list = column![].spacing(8);
+        let mut list = Vec::new();
         for r in &self.receipts {
             let busy = self.busy.get(&r.id);
             let mut actions = row![].spacing(8).align_y(Alignment::Center);
@@ -1732,7 +1866,7 @@ impl Rustyard {
                         )
                         .push(
                             button(text("Uninstall").size(13))
-                                .padding([6, 14])
+                                .padding([6, 10])
                                 .style(style::danger)
                                 .on_press(Message::AskUninstall(r.id.clone())),
                         );
@@ -1766,14 +1900,9 @@ impl Rustyard {
             )
             .interaction(mouse::Interaction::Pointer)
             .on_press(Message::Open(r.id.clone()));
-            list = list.push(
-                container(row![info, actions].spacing(12).align_y(Alignment::Center))
-                    .padding([12, 16])
-                    .width(FILL)
-                    .style(style::card),
-            );
+            list.push(row![info, actions].spacing(12).align_y(Alignment::Center).into());
         }
-        col = col.push(list);
+        col = col.push(group(list));
         if !pathenv::bin_on_path(&self.paths) && self.receipts.iter().any(|r| !r.executables.is_empty()) {
             col = col.push(
                 row![
@@ -1827,36 +1956,36 @@ impl Rustyard {
                     .on_press(Message::Install(ids, Intent::Update)),
             );
         }
-        let mut col = column![top, faint(format!("Registry {}.", self.sync_status)).size(12)].spacing(12);
+        let mut col = column![top, faint(format!("Registry {}.", self.sync_status)).size(12)].spacing(16);
         if updates.is_empty() {
-            col = col.push(muted("Everything is up to date.").size(14));
+            col = col.push(panel(muted("Everything is up to date.").size(14)));
         }
+        let mut rows = Vec::new();
         for u in updates {
             let Some(app) = self.index.app(&u.id) else { continue };
-            col = col.push(
-                container(
-                    row![
-                        self.tile(&u.id, &u.name, 40.0),
-                        column![
-                            text(u.name.clone()).size(15).font(style::BOLD),
-                            muted(format!(
-                                "{} → {}",
-                                version::display(&u.installed),
-                                version::display(&u.latest)
-                            ))
-                            .size(13)
-                        ]
-                        .spacing(3)
-                        .width(FILL),
-                        self.action(app),
+            rows.push(
+                row![
+                    self.tile(&u.id, &u.name, 40.0),
+                    column![
+                        text(u.name.clone()).size(15).font(style::BOLD),
+                        muted(format!(
+                            "{} → {}",
+                            version::display(&u.installed),
+                            version::display(&u.latest)
+                        ))
+                        .size(13)
                     ]
-                    .spacing(14)
-                    .align_y(Alignment::Center),
-                )
-                .padding([12, 16])
-                .width(FILL)
-                .style(style::card),
+                    .spacing(3)
+                    .width(FILL),
+                    self.action(app),
+                ]
+                .spacing(14)
+                .align_y(Alignment::Center)
+                .into(),
             );
+        }
+        if !rows.is_empty() {
+            col = col.push(group(rows));
         }
         col.push(
             faint("Applications installed through a package manager are updated by that package manager.").size(12),
@@ -1865,208 +1994,308 @@ impl Rustyard {
     }
 
     fn oxidize_view(&self) -> Element<'_, Message> {
-        let mut col = column![
-            heading("Oxidize your stack", "Find software on this computer that has a Rust alternative."),
-            muted("The scan only looks for programs on your PATH. It runs entirely on this computer. Replacing changes what the old name opens; the old program itself stays.")
-                .size(13),
-            button(text(if self.found.is_some() { "Scan again" } else { "Scan this computer" }).size(13))
-                .padding([6, 14])
-                .style(style::primary)
-                .on_press(Message::Scan),
+        let scanned = self.found.is_some();
+        let mut top = row![
+            heading(
+                "Oxidize your stack",
+                "Programs on this computer that have a Rust alternative."
+            ),
+            Space::new().width(FILL),
         ]
-        .spacing(12);
-        let Some(found) = &self.found else { return col.into() };
+        .spacing(8)
+        .align_y(Alignment::Center);
+        if scanned {
+            top = top.push(
+                button(text("Scan again").size(13))
+                    .padding([7, 14])
+                    .style(style::secondary)
+                    .on_press(Message::Scan),
+            );
+        }
+        let note = faint(
+            "The scan checks programs on your PATH and runs only on this computer. Replacing changes what the \
+             old name opens; the old program stays installed.",
+        )
+        .size(12);
+        let legend = row![relation(Relation::Direct, false), relation(Relation::Partial, false)]
+            .spacing(24)
+            .wrap();
+        let mut col = column![top, note, legend].spacing(12);
+        let Some(found) = &self.found else {
+            return col
+                .push(Space::new().height(8))
+                .push(panel(
+                    row![
+                        muted("Find the programs you use that have a Rust alternative.")
+                            .size(14)
+                            .width(FILL),
+                        button(text("Scan this computer").size(13).font(style::SEMIBOLD))
+                            .padding([7, 16])
+                            .style(style::primary)
+                            .on_press(Message::Scan),
+                    ]
+                    .spacing(12)
+                    .align_y(Alignment::Center),
+                ))
+                .into();
+        };
         if found.is_empty() {
             return col
-                .push(muted("Nothing in the registry's list was found on this computer.").size(14))
+                .push(panel(
+                    muted("None of the programs the registry knows about are on this computer.").size(14),
+                ))
                 .into();
         }
+        let os = self.host.platform.os;
         for f in found {
-            let mut alts = column![].spacing(8);
-            for (id, rel, notes) in &f.alternatives {
+            let mut rows = column![];
+            for (i, (id, rel, notes)) in f.alternatives.iter().enumerate() {
                 let Some(app) = self.index.app(id) else { continue };
                 let installed = self.receipt(id).is_some();
-                let available = app.supports(self.host.platform.os) && app.manifest.kind == Kind::Application;
-                let tone = if *rel == Relation::Direct {
-                    Tone::Patina
-                } else {
-                    Tone::Accent
-                };
-                let pick: Element<'_, Message> = if installed {
-                    badge("Installed", Tone::Patina)
-                } else if available {
+                let available = app.supports(os) && app.manifest.kind == Kind::Application;
+                let picked = self.picked.contains(id);
+                // Left: the pick. Right: state for what cannot be picked.
+                let pick: Element<'_, Message> = if available && !installed {
                     let id2 = id.clone();
-                    checkbox(self.picked.contains(id))
+                    checkbox(picked)
                         .on_toggle(move |on| Message::Pick(id2.clone(), on))
                         .into()
                 } else {
-                    faint("Not available").size(12).into()
+                    Space::new().width(16).into()
                 };
+                let mut desc = app.description().to_string();
+                if desc.chars().count() > 110 {
+                    desc = desc.chars().take(109).collect::<String>() + "…";
+                }
                 let mut info = column![
                     row![
-                        button(text(app.manifest.name.clone()).size(14).font(style::SEMIBOLD))
-                            .style(style::link)
-                            .padding(0)
-                            .on_press(Message::Open(id.clone())),
-                        badge(rel.label(), tone),
-                        muted(format!("★ {}", short_number(app.meta.stars))).size(11),
+                        text(app.manifest.name.clone()).size(14).font(style::BOLD),
+                        relation_tag(*rel),
+                        faint(format!("★ {}", short_number(app.meta.stars))).size(12),
                     ]
-                    .spacing(8)
+                    .spacing(10)
                     .align_y(Alignment::Center),
-                    muted(app.description().to_string()).size(12),
+                    muted(desc).size(13),
                 ]
-                .spacing(2)
+                .spacing(3)
                 .width(FILL);
                 if let Some(n) = notes {
-                    info = info.push(text(format!("Consider: {n}")).size(12));
+                    info = info.push(faint(n.clone()).size(12));
                 }
-                alts = alts.push(row![pick, info].spacing(12).align_y(Alignment::Center));
+                let trailing: Element<'_, Message> = if installed {
+                    badge("Installed", Tone::Patina)
+                } else if !available {
+                    faint(format!("Not for {}", os.label())).size(12).into()
+                } else {
+                    button(text("Details").size(12))
+                        .padding([4, 8])
+                        .style(style::quiet)
+                        .on_press(Message::Open(id.clone()))
+                        .into()
+                };
+                let line = row![pick, self.tile(id, &app.manifest.name, 36.0), info, trailing]
+                    .spacing(14)
+                    .align_y(Alignment::Center);
+                // Clicking a row ticks it; one already installed opens its page.
+                let press = if installed || !available {
+                    Message::Open(id.clone())
+                } else {
+                    Message::Pick(id.clone(), !picked)
+                };
+                if i > 0 {
+                    rows = rows.push(
+                        container(container(Space::new()).width(FILL).height(1).style(style::divider)).padding([0, 12]),
+                    );
+                }
+                rows = rows.push(
+                    button(line)
+                        .width(FILL)
+                        .padding([12, 12])
+                        .style(style::pick_row)
+                        .on_press(press),
+                );
             }
-            col = col.push(
-                container(
-                    column![
-                        row![
-                            text(f.incumbent.clone()).size(16).font(style::BOLD),
-                            faint(f.path.clone()).size(11)
-                        ]
-                        .spacing(10)
-                        .align_y(Alignment::Center),
-                        alts
-                    ]
-                    .spacing(10),
-                )
-                .padding([12, 16])
-                .width(FILL)
-                .style(style::card),
+            col = col.push(Space::new().height(8)).push(
+                row![
+                    text(f.incumbent.clone()).size(15).font(style::SEMIBOLD),
+                    faint(f.path.clone()).size(11).font(style::MONO),
+                ]
+                .spacing(10)
+                .align_y(Alignment::Center),
             );
+            col = col.push(container(rows).padding(6).width(FILL).style(style::card));
         }
-        let n = self.picked.iter().filter(|id| self.receipt(id).is_none()).count();
-        let ids: Vec<String> = self
-            .picked
+        // Room under the last card for the floating bar.
+        col.push(Space::new().height(72)).into()
+    }
+
+    /// Picked alternatives on Oxidize that are not installed yet.
+    fn picked_ids(&self) -> Vec<String> {
+        self.picked
             .iter()
             .filter(|id| self.receipt(id).is_none())
             .cloned()
-            .collect();
-        let choice = |intent| (n > 0).then(|| Message::Install(ids.clone(), intent));
-        col.push(
-            row![
-                button(text(format!("Replace ({n})")).size(13))
-                    .padding([6, 14])
-                    .style(style::primary)
-                    .on_press_maybe(choice(Intent::Replace)),
-                button(text(format!("Install copy ({n})")).size(13))
-                    .padding([6, 14])
-                    .style(style::secondary)
-                    .on_press_maybe(choice(Intent::Copy)),
-            ]
-            .spacing(8),
+            .collect()
+    }
+
+    /// The bar pinned to the bottom of Oxidize once something is picked,
+    /// so picks can be acted on without scrolling to the end.
+    fn oxidize_bar(&self) -> Option<Element<'_, Message>> {
+        if self.page != Page::Oxidize || self.detail.is_some() || self.found.as_ref().is_none_or(|f| f.is_empty()) {
+            return None;
+        }
+        let ids = self.picked_ids();
+        let n = ids.len();
+        if n == 0 {
+            return None;
+        }
+        let choice = |intent| Some(Message::Install(ids.clone(), intent));
+        let summary = if n == 1 {
+            text("1 alternative picked").size(13).font(style::SEMIBOLD)
+        } else {
+            text(format!("{n} alternatives picked")).size(13).font(style::SEMIBOLD)
+        };
+        Some(
+            container(
+                row![
+                    summary.width(FILL),
+                    button(text("Install copy").size(13))
+                        .padding([7, 14])
+                        .style(style::secondary)
+                        .on_press_maybe(choice(Intent::Copy)),
+                    button(text("Replace").size(13).font(style::SEMIBOLD))
+                        .padding([7, 18])
+                        .style(style::primary)
+                        .on_press_maybe(choice(Intent::Replace)),
+                ]
+                .spacing(8)
+                .align_y(Alignment::Center),
+            )
+            .padding([10, 12])
+            .max_width(640)
+            .style(style::bar)
+            .into(),
         )
-        .into()
     }
 
     fn settings(&self) -> Element<'_, Message> {
-        let theme_btn = |label: &'static str, c: ThemeChoice| {
+        // System / Dark / Light as one segmented control.
+        let segment = |label: &'static str, c: ThemeChoice| {
             button(text(label).size(13))
-                .padding([6, 14])
-                .style(if self.config.theme == c {
-                    style::primary
-                } else {
-                    style::secondary
-                })
+                .padding([5, 14])
+                .style(style::segment(self.config.theme == c))
                 .on_press(Message::SetTheme(c))
         };
-        let section = |title: &'static str| text(title).size(16).font(style::SEMIBOLD);
-        let managers = if self.host.managers.is_empty() {
-            "None found.".to_string()
-        } else {
-            self.host
-                .managers
-                .iter()
-                .map(|m| m.label())
-                .collect::<Vec<_>>()
-                .join(", ")
+        let segments = container(
+            row![
+                segment("System", ThemeChoice::System),
+                segment("Dark", ThemeChoice::Dark),
+                segment("Light", ThemeChoice::Light)
+            ]
+            .spacing(2),
+        )
+        .padding(3)
+        .style(style::segments);
+        // One setting: what it is on the left, its control on the right.
+        let setting = |title: String, notes: Vec<text::Text<'static>>, control: Option<Element<'static, Message>>| {
+            let mut info = column![text(title).size(14)].spacing(3).width(FILL);
+            for n in notes {
+                info = info.push(n);
+            }
+            let mut r = row![info].spacing(16).align_y(Alignment::Center);
+            if let Some(c) = control {
+                r = r.push(c);
+            }
+            Element::from(r)
         };
-        let on_path = pathenv::bin_on_path(&self.paths);
-        let mut path_row = row![
-            muted(format!("Programs are installed to {}", self.paths.bin.display()))
-                .size(13)
-                .width(FILL)
-        ]
-        .spacing(12)
-        .align_y(Alignment::Center);
-        if on_path {
-            path_row = path_row.push(badge("On PATH", Tone::Patina));
+        // Homebrew formulae and casks are two managers with one name.
+        let mut labels: Vec<&str> = self.host.managers.iter().map(|m| m.label()).collect();
+        labels.dedup();
+        let managers = if labels.is_empty() {
+            "none".to_string()
         } else {
-            path_row = path_row.push(
-                button(text("Add to PATH").size(13))
-                    .padding([6, 14])
-                    .style(style::secondary)
-                    .on_press(Message::AddPath),
-            );
+            labels.join(", ")
+        };
+        let path_control: Element<'static, Message> = if pathenv::bin_on_path(&self.paths) {
+            badge("On PATH", Tone::Patina)
+        } else {
+            button(text("Add to PATH").size(13))
+                .padding([6, 14])
+                .style(style::secondary)
+                .on_press(Message::AddPath)
+                .into()
+        };
+        let mut path_notes = vec![faint(self.paths.bin.display().to_string()).size(12).font(style::MONO)];
+        if let Some(s) = &self.path_status {
+            path_notes.push(muted(s.clone()).size(12));
         }
-        let mut col = column![
+        column![
             heading(
                 "Settings",
                 "Rustyard has no accounts, no telemetry and no background service."
             ),
-            section("Appearance"),
-            row![
-                theme_btn("System", ThemeChoice::System),
-                theme_btn("Dark", ThemeChoice::Dark),
-                theme_btn("Light", ThemeChoice::Light)
-            ]
-            .spacing(8),
-            rule::horizontal(1),
-            section("Installation"),
-            checkbox(self.config.use_package_managers)
-                .label("Use package managers already on this computer when no direct download fits")
-                .on_toggle(Message::UsePackageManagers),
-            muted(format!(
-                "Detected: {managers}. Rustyard never installs a package manager."
-            ))
-            .size(12),
-            path_row,
-        ]
-        .spacing(12);
-        if let Some(s) = &self.path_status {
-            col = col.push(muted(s.clone()).size(12));
-        }
-        col.push(rule::horizontal(1))
-            .push(section("Registry"))
-            .push(
-                row![
+            Space::new().height(4),
+            label("Appearance"),
+            group(vec![setting("Theme".into(), vec![], Some(segments.into()))]),
+            Space::new().height(4),
+            label("Installation"),
+            group(vec![
+                setting(
+                    "Use package managers on this computer".into(),
+                    vec![
+                        muted(format!(
+                            "When no direct download fits. Found: {managers}. Rustyard never installs a package manager."
+                        ))
+                        .size(12)
+                    ],
+                    Some(
+                        checkbox(self.config.use_package_managers)
+                            .on_toggle(Message::UsePackageManagers)
+                            .into()
+                    ),
+                ),
+                setting("Install location".into(), path_notes, Some(path_control)),
+            ]),
+            Space::new().height(4),
+            label("Registry"),
+            group(vec![setting(
+                format!("{} applications", self.index.apps.len()),
+                vec![
                     muted(format!(
-                        "{} applications · {} · generated {}",
-                        self.index.apps.len(),
-                        self.sync_status,
+                        "{}, generated {}",
+                        capitalize(&self.sync_status),
                         self.index.generated_at.get(..10).unwrap_or("–")
                     ))
-                    .size(13)
-                    .width(FILL),
-                    button(text("Sync now").size(13))
+                    .size(12),
+                    faint(self.config.registry_url.clone()).size(11).font(style::MONO),
+                ],
+                Some(
+                    button(text(if self.syncing { "Syncing…" } else { "Sync now" }).size(13))
                         .padding([6, 14])
                         .style(style::secondary)
-                        .on_press_maybe((!self.syncing).then_some(Message::Sync)),
-                ]
-                .align_y(Alignment::Center),
-            )
-            .push(faint(self.config.registry_url.clone()).size(11).font(Font::MONOSPACE))
-            .push(rule::horizontal(1))
-            .push(section("About"))
-            .push(
-                muted(format!(
-                    "Rustyard {} · MIT license · {}",
-                    env!("CARGO_PKG_VERSION"),
-                    self.host.platform
-                ))
-                .size(13),
-            )
-            .push(
-                faint(format!("Data: {}", self.paths.data.display()))
-                    .size(11)
-                    .font(Font::MONOSPACE),
-            )
-            .into()
+                        .on_press_maybe((!self.syncing).then_some(Message::Sync))
+                        .into()
+                ),
+            )]),
+            Space::new().height(4),
+            label("About"),
+            group(vec![setting(
+                format!("Rustyard {}", env!("CARGO_PKG_VERSION")),
+                vec![
+                    muted(format!("MIT license · {}", self.host.platform)).size(12),
+                    faint(self.paths.data.display().to_string()).size(11).font(style::MONO),
+                    // CC-BY asks for credit where the logo is distributed.
+                    faint(
+                        "Rust logo © Rust Foundation, CC-BY 4.0, from rust-lang/rust-artwork (converted to PNG and recoloured). \
+                         Rustyard is not affiliated with or endorsed by the Rust Foundation."
+                    )
+                    .size(11),
+                ],
+                None,
+            )]),
+        ]
+        .spacing(12)
+        .into()
     }
 
     /// The two ways to replace, and everything to know before choosing.
