@@ -1,12 +1,7 @@
 name = "Rustbird"
 repository = "https://github.com/PycKamil/rustbird"
 alternatives_to = [
-  { name = "thunderbird", relation = "partial", notes = "Alpha. IMAP/SMTP mail with filters and meeting invitations; macOS on Apple Silicon only so far. Keep Thunderbird if you rely on its calendar, add-ons or other platforms." },
+  { name = "thunderbird", relation = "partial", notes = "Covers mail (IMAP, POP3, SMTP, filters, address book) and local/CalDAV calendars. Add-ons, chat, RSS feeds, newsgroups and Exchange (EWS) are not supported; keep Thunderbird if you rely on them." },
 ]
 category = "productivity"
 gui = true
-
-[install.macos]
-type = "zip"
-asset_pattern = "Rustbird-*-macos-arm64.zip"
-arches = ["aarch64"]
